@@ -147,14 +147,36 @@ export async function createAccountOrganization(userId: string, organizationName
   return row.create_organization_with_owner;
 }
 
+// Database-backed lockout, no external infrastructure: more than LOCKOUT_THRESHOLD failed attempts
+// for the same email within LOCKOUT_WINDOW_MS refuses even a real password comparison. This is a
+// deliberately generous threshold (real users mistype passwords) -- it stops sustained brute force,
+// not a handful of typos. login_attempts is global (see migration 012), not tenant-scoped.
+const LOCKOUT_THRESHOLD = 10;
+const LOCKOUT_WINDOW_MS = 15 * 60 * 1000;
+
 export async function authenticate(email: string, password: string, db: Database = database()): Promise<{ userId: string }> {
+  const normalizedEmail = email.trim().toLowerCase();
+  const recordAttempt = (succeeded: boolean) => db.transaction(async tx => {
+    await tx.query("SET LOCAL ROLE crest_app");
+    await tx.query("INSERT INTO login_attempts(id,email,succeeded) VALUES ($1,$2,$3)", [crypto.randomUUID(), normalizedEmail, succeeded]);
+  });
+  const [{ recent }] = await db.transaction(async tx => {
+    await tx.query("SET LOCAL ROLE crest_app");
+    return tx.query<{ recent: string }>(
+      "SELECT count(*)::text AS recent FROM login_attempts WHERE email=$1 AND NOT succeeded AND attempted_at>$2",
+      [normalizedEmail, new Date(Date.now() - LOCKOUT_WINDOW_MS)],
+    );
+  });
+  if (Number(recent) >= LOCKOUT_THRESHOLD) throw new DomainError("Too many failed sign-in attempts. Try again later.");
+
   const [user] = await db.transaction(async tx => {
     await tx.query("SET LOCAL ROLE crest_app");
-    return tx.query<{ id: string; password_hash: string }>("SELECT id,password_hash FROM users WHERE email=$1", [email]);
+    return tx.query<{ id: string; password_hash: string }>("SELECT id,password_hash FROM users WHERE email=$1", [normalizedEmail]);
   });
   // Always run a hash comparison, even for an unknown email, so response timing does not
   // distinguish "no such account" from "wrong password".
   const ok = user ? await verifyPassword(password, user.password_hash) : await verifyPassword(password, "scrypt$00$00");
+  await recordAttempt(!!user && ok);
   if (!user || !ok) throw new DomainError("Invalid email or password");
   return { userId: user.id };
 }

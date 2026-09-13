@@ -11,6 +11,7 @@ export default defineConfig({
     { name: "auth", testMatch: "auth.spec.ts", use: { viewport: { width:375,height:812 } } },
     { name: "tasks", testMatch: "tasks.spec.ts", use: { viewport: { width:375,height:812 } } },
     { name: "expansion", testMatch: "expansion.spec.ts", use: { viewport: { width:375,height:812 } } },
+    { name: "spatial", testMatch: "spatial.spec.ts", use: { viewport: { width:375,height:812 } } },
   ],
   webServer: {
     command: "npx tsx scripts/e2e-server.ts", url: "http://127.0.0.1:3100", reuseExistingServer: false, timeout: 120000,

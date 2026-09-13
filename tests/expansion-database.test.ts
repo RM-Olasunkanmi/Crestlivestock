@@ -8,6 +8,8 @@ import { EconomicsService } from "../src/server/economics";
 import { SensorService } from "../src/server/sensors";
 import { TaskService } from "../src/server/tasks";
 import { GeographyService } from "../src/server/geography";
+import { CaptureService } from "../src/server/captures";
+import type { CaptureStorage } from "../src/server/capture-storage";
 let db:Database;
 beforeAll(async()=>{db=process.env.TEST_DATABASE_URL?postgresDatabase(process.env.TEST_DATABASE_URL):embeddedDatabase();await migrate(db);});
 afterAll(async()=>{await db.close();});
@@ -92,10 +94,36 @@ it('sensor scope, membership and ingestion capability cannot be forged',async()=
 });
 it('measured pen coordinates reject out-of-bounds and preserve relocation history',async()=>{
  const f=await sensorFixture();await f.s.layout({penId:f.pen.id,lengthM:10,widthM:20,heightM:3,gridIntervalM:2,originDescription:'Front left door',orientationDegrees:0,referenceLabel:'Local metres'});
- const p={id:crypto.randomUUID(),sensorId:f.device.id,penId:f.pen.id,localX:4.2,localY:9.8,localZ:2.1,locationLabel:'T-04',landmarkDescription:'Rear ventilation side'};
+ const p={id:crypto.randomUUID(),sensorId:f.device.id,penId:f.pen.id,localX:4.2,localY:9.8,localZ:2.1,locationLabel:'T-04',landmarkDescription:'Rear ventilation side',referenceCaptureId:null};
  await f.s.place(p);await expect(f.s.place({...p,id:crypto.randomUUID(),localX:11})).rejects.toThrow();
  await f.s.place({...p,id:crypto.randomUUID(),localX:5});expect((await f.s.overview())[0].placement?.local_x).toBe(5);
  expect(await db.query('SELECT id FROM sensor_placements WHERE sensor_id=$1',[f.device.id])).toHaveLength(2);
+});
+function fakeCaptureStorage():CaptureStorage{const objects=new Map<string,Buffer>();return {
+ async upload({organizationId,penId,captureId,extension,bytes}){const key=`${organizationId}/${penId}/${captureId}.${extension}`;objects.set(key,bytes);return key;},
+ async resolveViewUrl(fileReference){return `https://fake.storage.test/${fileReference}?signed=1`;},
+ async delete(fileReference){objects.delete(fileReference);},
+};}
+it('a sensor placement can optionally reference a pen capture, and only one from the same pen and organization',async()=>{
+ const f=await sensorFixture();await f.s.layout({penId:f.pen.id,lengthM:10,widthM:20,heightM:3,gridIntervalM:2,originDescription:'Front left door',orientationDegrees:0,referenceLabel:'Local metres'});
+ const captures=new CaptureService(db,f.owner.organizationId,f.owner.userId,fakeCaptureStorage());
+ const bytes=Buffer.from([0xff,0xd8,0xff,0xd9]);
+ const capture=await captures.upload({id:crypto.randomUUID(),penId:f.pen.id,captureType:'photo',contentType:'image/jpeg',byteLength:bytes.byteLength,capturedAt:new Date().toISOString(),viewpoint:'Ceiling corner, facing the feeder',notes:''},bytes);
+ await f.s.place({id:crypto.randomUUID(),sensorId:f.device.id,penId:f.pen.id,localX:1,localY:1,localZ:null,locationLabel:'Corner mount',landmarkDescription:'Above the feeder',referenceCaptureId:capture.capture_id});
+ expect((await f.s.detail(f.device.id)).placement?.reference_capture_id).toBe(capture.capture_id);
+ // A sensor still works fully with no reference photo -- the field is optional supporting evidence.
+ const unphotographed=await f.s.place({id:crypto.randomUUID(),sensorId:f.device.id,penId:f.pen.id,localX:2,localY:2,localZ:null,locationLabel:'Wall mount',landmarkDescription:'East wall',referenceCaptureId:null});
+ expect(unphotographed).toBeTruthy();
+ // Cross-pen: a capture recorded for a different pen cannot be referenced, even within the same organization.
+ const otherPen=await f.livestock.createPen({name:'Other pen',code:'P2',zoneId:f.zone.id,species:'Goat'});
+ const crossPenCapture=await captures.upload({id:crypto.randomUUID(),penId:otherPen.id,captureType:'photo',contentType:'image/jpeg',byteLength:bytes.byteLength,capturedAt:new Date().toISOString(),viewpoint:'Different pen entirely',notes:''},bytes);
+ await expect(f.s.place({id:crypto.randomUUID(),sensorId:f.device.id,penId:f.pen.id,localX:3,localY:3,localZ:null,locationLabel:'Bad ref',landmarkDescription:'Should be rejected',referenceCaptureId:crossPenCapture.capture_id})).rejects.toThrow();
+ // Cross-tenant: a capture id that exists only in another organization cannot be referenced either.
+ const g=await sensorFixture();
+ const otherCaptures=new CaptureService(db,g.owner.organizationId,g.owner.userId,fakeCaptureStorage());
+ await g.s.layout({penId:g.pen.id,lengthM:10,widthM:20,heightM:3,gridIntervalM:2,originDescription:'Door',orientationDegrees:0,referenceLabel:'Local metres'});
+ const foreignCapture=await otherCaptures.upload({id:crypto.randomUUID(),penId:g.pen.id,captureType:'photo',contentType:'image/jpeg',byteLength:bytes.byteLength,capturedAt:new Date().toISOString(),viewpoint:'Another tenant entirely',notes:''},bytes);
+ await expect(f.s.place({id:crypto.randomUUID(),sensorId:f.device.id,penId:f.pen.id,localX:4,localY:4,localZ:null,locationLabel:'Bad tenant ref',landmarkDescription:'Should be rejected',referenceCaptureId:foreignCapture.capture_id})).rejects.toThrow();
 });
 it('linked sensor tasks enforce exact scope and retain the worker observation workflow',async()=>{
  const f=await sensorFixture();const tasks=new TaskService(db,f.owner.organizationId,f.owner.userId);

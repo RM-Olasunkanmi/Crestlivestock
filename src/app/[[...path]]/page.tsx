@@ -115,8 +115,8 @@ export default async function Page({ params, searchParams }: PageProps) {
     const captureService = new CaptureService(database(), context.membership.organizationId, context.membership.userId);
     const captureRows = await captureService.list(penId).catch(() => []);
     const captures: CaptureView[] = await Promise.all(captureRows.map(async c => {
-      try { return { capture_id: c.capture_id, capture_type: c.capture_type, viewpoint: c.viewpoint, notes: c.notes, captured_at: String(c.captured_at), url: await captureService.resolveViewUrl(c.capture_id), urlError: null }; }
-      catch (error) { return { capture_id: c.capture_id, capture_type: c.capture_type, viewpoint: c.viewpoint, notes: c.notes, captured_at: String(c.captured_at), url: null, urlError: error instanceof StorageConfigError ? error.message : "Unable to load this photo right now." }; }
+      try { return { capture_id: c.capture_id, capture_type: c.capture_type, viewpoint: c.viewpoint, notes: c.notes, captured_at: String(c.captured_at), captured_by: c.captured_by, url: await captureService.resolveViewUrl(c.capture_id), urlError: null }; }
+      catch (error) { return { capture_id: c.capture_id, capture_type: c.capture_type, viewpoint: c.viewpoint, notes: c.notes, captured_at: String(c.captured_at), captured_by: c.captured_by, url: null, urlError: error instanceof StorageConfigError ? error.message : "Unable to load this photo right now." }; }
     }));
     content = <PenView data={await load(service.pen(penId))} now={now} canWriteEvidence={canWriteEvidence} captures={captures} canUploadCaptures={canWriteEvidence} />;
   }

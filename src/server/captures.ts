@@ -44,9 +44,10 @@ export class CaptureService extends OperationScope {
     }
   }
 
-  async list(penId: string): Promise<Capture[]> {
+  async list(penId: string): Promise<(Capture & { captured_by: string })[]> {
     z.uuid().parse(penId);
-    return this.scoped(null, tx => tx.query<Capture>("SELECT * FROM pen_captures WHERE pen_id=$1 ORDER BY captured_at DESC,capture_id LIMIT 100", [penId]));
+    return this.scoped(null, tx => tx.query<Capture & { captured_by: string }>(
+      "SELECT c.*,u.email AS captured_by FROM pen_captures c JOIN users u ON u.id=c.captured_by_user_id WHERE c.pen_id=$1 ORDER BY c.captured_at DESC,c.capture_id LIMIT 100", [penId]));
   }
 
   // Re-verifies the caller's active membership in the capture's own organization (via `scoped`)

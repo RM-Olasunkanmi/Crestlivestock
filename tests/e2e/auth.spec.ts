@@ -112,7 +112,7 @@ test("a suspended member loses access, and cross-tenant access is denied end to 
   await login(page, worker.email);
   await openOrganization(page, orgName);
   await page.goto(penUrl);
-  await expect(page.getByRole("heading", { name: "Pen" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Pen", exact: true })).toBeVisible();
   await page.getByLabel("Event type").selectOption("opening_balance");
   await page.getByLabel("Signed quantity").fill("15");
   await page.getByRole("button", { name: "Save population event", exact: true }).click();

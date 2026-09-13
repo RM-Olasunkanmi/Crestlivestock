@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useState } from "react";
 import type { Layout } from "../../../../server/sensors";
 import type { Health } from "../../../../domain/sensors";
-export type Marker={id:string;name:string;health:Health;x:number|null;y:number|null;z:number|null;label:string;description:string;readings:string[]};
+export type Marker={id:string;name:string;health:Health;x:number|null;y:number|null;z:number|null;label:string;description:string;readings:string[];referencePhotoUrl:string|null};
 export function PenViewer({layout,markers,selected}:{layout:Layout;markers:Marker[];selected?:string}){
  const [id,setId]=useState(selected??'');const active=markers.find(m=>m.id===id);
  const w=600,h=400;const scale=Math.min(520/layout.length_m,320/layout.width_m);const x=(n:number)=>40+n*scale;const y=(n:number)=>40+n*scale;
@@ -17,6 +17,6 @@ export function PenViewer({layout,markers,selected}:{layout:Layout;markers:Marke
  <circle cx={x(m.x!)} cy={y(m.y!)} r="22" fill="transparent"/><circle cx={x(m.x!)} cy={y(m.y!)} r={id===m.id?12:8} fill={m.health==='critical'?'#b3261e':m.health==='warning'?'#946200':'#17613c'} stroke={id===m.id?'#111':'white'} strokeWidth="3"/><text x={x(m.x!)+14} y={y(m.y!)+4} fontSize="12">{m.label}</text></g>)}
  </svg>
  <div className="cards">{markers.map(m=><button type="button" className={`sensor-select health-${m.health}`} key={m.id} onClick={()=>setId(m.id)} aria-pressed={id===m.id}>{m.name} · {m.health}{m.x===null?' · Location not recorded':''}</button>)}</div>
- {active&&<section className="card" aria-live="polite"><h3>{active.name} · {active.health}</h3><p>{active.x===null?'Location not recorded':`X: ${active.x} m · Y: ${active.y} m · Z: ${active.z===null?'not recorded':`${active.z} m`}`}</p><p>{active.label}: {active.description}</p>{active.readings.map((r,i)=><p key={i}>{r}</p>)}<Link href={`/environment/${active.id}`}>Device evidence and tasks →</Link></section>}
+ {active&&<section className="card" aria-live="polite"><h3>{active.name} · {active.health}</h3><p>{active.x===null?'Location not recorded':`X: ${active.x} m · Y: ${active.y} m · Z: ${active.z===null?'not recorded':`${active.z} m`}`}</p><p>{active.label}: {active.description}</p>{active.readings.map((r,i)=><p key={i}>{r}</p>)}<p><Link href={`/environment/${active.id}`}>Device evidence and tasks →</Link>{active.referencePhotoUrl&&<> · <Link href={active.referencePhotoUrl}>View reference photo →</Link></>}</p></section>}
  <p className="hint">Local coordinates describe this pen, not GPS. Labels and the device list provide a keyboard/touch alternative to markers.</p></section>;
 }

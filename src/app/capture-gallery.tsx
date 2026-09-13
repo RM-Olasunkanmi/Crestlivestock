@@ -3,7 +3,7 @@ import { useActionState } from "react";
 import { uploadCaptureAction, type CaptureFormState } from "./capture-actions";
 import { formatDate } from "./view-components";
 
-export type CaptureView = { capture_id: string; capture_type: string; viewpoint: string; notes: string; captured_at: string; url: string | null; urlError: string | null };
+export type CaptureView = { capture_id: string; capture_type: string; viewpoint: string; notes: string; captured_at: string; captured_by: string; url: string | null; urlError: string | null };
 
 export function CaptureGallery({ penId, captures, canUpload }: { penId: string; captures: CaptureView[]; canUpload: boolean }) {
   const [state, formAction, pending] = useActionState<CaptureFormState, FormData>(uploadCaptureAction, { error: "" });
@@ -30,11 +30,11 @@ export function CaptureGallery({ penId, captures, canUpload }: { penId: string; 
     </form>}
     <div className="cards">
       {captures.map(c => <article className="evidence" key={c.capture_id}>
-        {c.url ? <img src={c.url} alt={c.viewpoint} style={{ maxWidth: "100%", borderRadius: 8 }} />
+        {c.url ? <img src={c.url} alt={c.viewpoint} loading="lazy" style={{ maxWidth: "100%", maxHeight: 220, objectFit: "cover", borderRadius: 8 }} />
           : <p className="hint">{c.urlError ?? "Photo unavailable"}</p>}
         <p><strong>{c.viewpoint}</strong></p>
         {c.notes && <p>{c.notes}</p>}
-        <small>{c.capture_type} · Captured {formatDate(c.captured_at)}</small>
+        <small>{c.capture_type} · Captured {formatDate(c.captured_at)} by {c.captured_by}</small>
       </article>)}
       {!captures.length && <p className="hint">No photographs recorded for this pen yet.</p>}
     </div>

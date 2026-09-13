@@ -24,7 +24,7 @@ describe("migrated PostgreSQL domain and RLS", () => {
     service = new LivestockService(db,a.id); other = new LivestockService(db,b.id);
   });
   afterAll(async () => { await db?.close(); });
-  it("reapplies migrations without changing schema", async () => { await migrate(db); expect((await db.query("SELECT * FROM schema_migrations")).length).toBe(10); });
+  it("reapplies migrations without changing schema", async () => { await migrate(db); expect((await db.query("SELECT * FROM schema_migrations")).length).toBe(12); });
   it("persists hierarchy and event-derived totals", async () => {
     const p = await pen(); await service.recordEvent(event(p.id,100,1,"opening_balance")); await service.recordEvent(event(p.id,10,2)); await service.recordEvent(event(p.id,-3,3,"mortality"));
     expect((await service.pen(p.id)).expected).toBe(107);

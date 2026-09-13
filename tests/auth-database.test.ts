@@ -52,6 +52,19 @@ describe("identity, membership and authorization boundary", () => {
     await expect(authenticate("no-such-account@example.com", password, db)).rejects.toThrow("Invalid email or password");
   });
 
+  it("locks out an email after repeated failed attempts, database-backed, without a disabled UI button", async () => {
+    const mail = email();
+    await createAccount(mail, password, "Org", `org-${crypto.randomUUID().slice(0, 8)}`, db);
+    for (let i = 0; i < 10; i++) await expect(authenticate(mail, "wrong-password", db)).rejects.toThrow("Invalid email or password");
+    // The 11th attempt is refused as a lockout, even with the correct password -- the real
+    // credential is never compared once the threshold is reached.
+    await expect(authenticate(mail, password, db)).rejects.toThrow("Too many failed sign-in attempts");
+    // A different, unrelated email is never affected by another email's lockout.
+    const other = email();
+    await createAccount(other, password, "Org2", `org2-${crypto.randomUUID().slice(0, 8)}`, db);
+    await expect(authenticate(other, password, db)).resolves.toMatchObject({});
+  });
+
   it("fails closed for anonymous access: no membership row means no role", async () => {
     const mail = email();
     const account = await createAccount(mail, password, "Org", `org-${crypto.randomUUID().slice(0, 8)}`, db);
