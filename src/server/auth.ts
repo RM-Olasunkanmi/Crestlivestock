@@ -1,8 +1,10 @@
-import { randomBytes, scrypt as scryptCallback, timingSafeEqual, createHmac } from "node:crypto";
+import { randomBytes, scrypt as scryptCallback, timingSafeEqual, createHmac, createHash } from "node:crypto";
 import { promisify } from "node:util";
 import { cookies } from "next/headers";
 import { database, type Database } from "./database";
 import { LivestockService, DomainError } from "./livestock";
+import { configuredMailer } from "./mail";
+import { logEvent } from "./observability";
 import type { Capability, Role } from "../domain/auth";
 import { roleHasCapability } from "../domain/auth";
 
@@ -155,6 +157,7 @@ const LOCKOUT_THRESHOLD = 10;
 const LOCKOUT_WINDOW_MS = 15 * 60 * 1000;
 
 export async function authenticate(email: string, password: string, db: Database = database()): Promise<{ userId: string }> {
+  const startedAt = Date.now();
   const normalizedEmail = email.trim().toLowerCase();
   const recordAttempt = (succeeded: boolean) => db.transaction(async tx => {
     await tx.query("SET LOCAL ROLE crest_app");
@@ -167,7 +170,10 @@ export async function authenticate(email: string, password: string, db: Database
       [normalizedEmail, new Date(Date.now() - LOCKOUT_WINDOW_MS)],
     );
   });
-  if (Number(recent) >= LOCKOUT_THRESHOLD) throw new DomainError("Too many failed sign-in attempts. Try again later.");
+  if (Number(recent) >= LOCKOUT_THRESHOLD) {
+    logEvent("login_attempt", { outcome: "locked_out", durationMs: Date.now() - startedAt });
+    throw new DomainError("Too many failed sign-in attempts. Try again later.");
+  }
 
   const [user] = await db.transaction(async tx => {
     await tx.query("SET LOCAL ROLE crest_app");
@@ -177,8 +183,72 @@ export async function authenticate(email: string, password: string, db: Database
   // distinguish "no such account" from "wrong password".
   const ok = user ? await verifyPassword(password, user.password_hash) : await verifyPassword(password, "scrypt$00$00");
   await recordAttempt(!!user && ok);
+  logEvent("login_attempt", { outcome: user && ok ? "success" : "failure", durationMs: Date.now() - startedAt });
   if (!user || !ok) throw new DomainError("Invalid email or password");
   return { userId: user.id };
+}
+
+// Password reset. Tokens are single-use, short-lived, and stored only as a SHA-256 hash (the raw
+// token lives solely in the emailed URL) -- see db/migrations/013_password_reset_tokens.sql.
+const RESET_TOKEN_TTL_MS = 60 * 60 * 1000;
+const RESET_RATE_LIMIT = 5;
+const RESET_RATE_WINDOW_MS = 60 * 60 * 1000;
+
+function hashResetToken(token: string): string {
+  return createHash("sha256").update(token).digest("hex");
+}
+
+// Always resolves the same way to the caller regardless of whether the email exists, is rate
+// limited, or a token was actually issued -- callers must present one generic message ("if that
+// address exists, we've sent a reset link") to avoid an account-enumeration oracle.
+export async function requestPasswordReset(email: string, resetUrlBase: string, db: Database = database(), mailer = configuredMailer()): Promise<void> {
+  const normalizedEmail = email.trim().toLowerCase();
+  const [user] = await db.transaction(async tx => {
+    await tx.query("SET LOCAL ROLE crest_app");
+    return tx.query<{ id: string }>("SELECT id FROM users WHERE email=$1", [normalizedEmail]);
+  });
+  if (!user) { logEvent("password_reset_requested", { outcome: "no_such_account" }); return; }
+  const [{ recent }] = await db.transaction(async tx => {
+    await tx.query("SET LOCAL ROLE crest_app");
+    return tx.query<{ recent: string }>(
+      "SELECT count(*)::text AS recent FROM password_reset_tokens WHERE user_id=$1 AND created_at>$2",
+      [user.id, new Date(Date.now() - RESET_RATE_WINDOW_MS)],
+    );
+  });
+  if (Number(recent) >= RESET_RATE_LIMIT) { logEvent("password_reset_requested", { outcome: "rate_limited", userId: user.id }); return; }
+  const rawToken = randomBytes(32).toString("base64url");
+  await db.transaction(async tx => {
+    await tx.query("SET LOCAL ROLE crest_app");
+    await tx.query(
+      "INSERT INTO password_reset_tokens(id,user_id,token_hash,expires_at) VALUES ($1,$2,$3,$4)",
+      [crypto.randomUUID(), user.id, hashResetToken(rawToken), new Date(Date.now() + RESET_TOKEN_TTL_MS)],
+    );
+  });
+  logEvent("password_reset_requested", { outcome: "sent", userId: user.id });
+  await mailer.sendPasswordReset(normalizedEmail, `${resetUrlBase}${rawToken}`);
+}
+
+export async function resetPassword(token: string, newPassword: string, db: Database = database()): Promise<void> {
+  const tokenHash = hashResetToken(token);
+  const [row] = await db.transaction(async tx => {
+    await tx.query("SET LOCAL ROLE crest_app");
+    return tx.query<{ id: string; user_id: string; expires_at: string; used_at: string | null }>(
+      "SELECT id,user_id,expires_at,used_at FROM password_reset_tokens WHERE token_hash=$1", [tokenHash],
+    );
+  });
+  if (!row || row.used_at || new Date(row.expires_at) < new Date()) {
+    logEvent("password_reset_completed", { outcome: !row ? "unknown_token" : row.used_at ? "already_used" : "expired" });
+    throw new DomainError("This password reset link is invalid or has expired.");
+  }
+  const passwordHash = await hashPassword(newPassword);
+  await db.transaction(async tx => {
+    await tx.query("SET LOCAL ROLE crest_app");
+    // Invalidate every outstanding token for this user, not just the one used -- an older leaked
+    // reset link must stop working once the password has actually changed.
+    await tx.query("UPDATE password_reset_tokens SET used_at=clock_timestamp() WHERE user_id=$1 AND used_at IS NULL", [row.user_id]);
+    await tx.query("SELECT reset_user_password($1,$2)", [row.user_id, passwordHash]);
+  });
+  logEvent("password_reset_completed", { outcome: "success", userId: row.user_id });
 }
 
 // Binds a LivestockService to a caller whose membership has just been verified, and stamps their

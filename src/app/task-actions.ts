@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { ZodError } from "zod";
 import { resolveTaskContext } from "../server/context";
 import { AuthorizationError, DomainError } from "../server/livestock";
+import { logActionFailure } from "../server/observability";
 
 // State always carries back the submitted field values so a failed submission (validation error,
 // stale scope, revoked assignee) never loses what the operator typed — forms below use these as
@@ -18,8 +19,8 @@ function describe(error: unknown): string {
   if (error instanceof ZodError) return error.issues.map(i => `${i.path.join(".")}: ${i.message}`).join("; ");
   if (error instanceof AuthorizationError) return error.message;
   if (error instanceof DomainError) return error.message;
-  console.error("Task action failed", error);
-  return "Unable to save. Check the server configuration and database connection; your entry was not saved. Retry using this form.";
+  const requestId = logActionFailure("task-action", error);
+  return `Unable to save (ref: ${requestId}). Check the server configuration and database connection; your entry was not saved. Retry using this form.`;
 }
 
 const taskFields = ["farmId", "zoneId", "penId", "title", "instructions", "taskType", "priority", "dueAt", "assignedToUserId"];

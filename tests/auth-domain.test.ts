@@ -1,5 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { canManageMembership, emailSchema, orgSlugSchema, passwordSchema, roleHasCapability, roles, signupSchema } from "../src/domain/auth";
+import { canManageMembership, emailSchema, orgSlugSchema, passwordResetRequestSchema, passwordResetSchema, passwordSchema, roleHasCapability, roles, signupSchema } from "../src/domain/auth";
+
+describe("password reset schemas", () => {
+  it("requires a valid email for a reset request", () => {
+    expect(passwordResetRequestSchema.safeParse({ email: "user@example.com" }).success).toBe(true);
+    expect(passwordResetRequestSchema.safeParse({ email: "not-an-email" }).success).toBe(false);
+  });
+  it("requires a plausible token and a valid new password", () => {
+    expect(passwordResetSchema.safeParse({ token: "a".repeat(32), password: "correct-horse-battery" }).success).toBe(true);
+    expect(passwordResetSchema.safeParse({ token: "short", password: "correct-horse-battery" }).success).toBe(false);
+    expect(passwordResetSchema.safeParse({ token: "a".repeat(32), password: "short" }).success).toBe(false);
+  });
+});
 
 describe("auth domain", () => {
   it("grants hierarchy.write only to owner/manager", () => {

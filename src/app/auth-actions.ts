@@ -1,10 +1,24 @@
 "use server";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import { ZodError } from "zod";
-import { signupSchema, loginSchema, orgNameSchema, orgSlugSchema, inviteSchema, membershipUpdateSchema } from "../domain/auth";
-import { AuthError, authenticate, clearSession, createAccount, createAccountOrganization, currentUser, requireCapability, requireMembership, serviceFor, setActiveOrganization, startSession } from "../server/auth";
+import { signupSchema, loginSchema, orgNameSchema, orgSlugSchema, inviteSchema, membershipUpdateSchema, passwordResetRequestSchema, passwordResetSchema } from "../domain/auth";
+import { AuthError, authenticate, clearSession, createAccount, createAccountOrganization, currentUser, requestPasswordReset, requireCapability, requireMembership, resetPassword, serviceFor, setActiveOrganization, startSession } from "../server/auth";
 import { DomainError } from "../server/livestock";
+import { logActionFailure } from "../server/observability";
+
+// Best-effort origin for the link in a reset email; falls back to localhost in contexts without a
+// request (e.g. tests). Never trusted for anything security-sensitive -- the token itself is what
+// actually authorizes the reset, not this URL.
+async function appOrigin(): Promise<string> {
+  try {
+    const h = await headers();
+    const host = h.get("host") ?? "localhost:3000";
+    const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
+    return `${proto}://${host}`;
+  } catch { return "http://localhost:3000"; }
+}
 
 export type FormState = { error: string; values?: Record<string, string>; attempt?: number };
 const text = (data: FormData, key: string) => { const v = data.get(key); return typeof v === "string" ? v : ""; };
@@ -14,8 +28,8 @@ function describe(error: unknown): string {
   if (error instanceof ZodError) return error.issues.map(i => `${i.path.join(".")}: ${i.message}`).join("; ");
   if (error instanceof AuthError) return error.message;
   if (error instanceof DomainError) return error.message;
-  console.error("Auth action failed", error);
-  return "Unable to complete this request. Check the server configuration and database connection.";
+  const requestId = logActionFailure("auth", error);
+  return `Unable to complete this request (ref: ${requestId}). Check the server configuration and database connection.`;
 }
 
 export async function signupAction(_state: FormState, data: FormData): Promise<FormState> {
@@ -35,6 +49,27 @@ export async function loginAction(_state: FormState, data: FormData): Promise<Fo
     await startSession(userId, null);
   } catch (error) { return { error: describe(error) }; }
   redirect("/organizations");
+}
+
+export async function requestPasswordResetAction(_state: FormState, data: FormData): Promise<FormState> {
+  const GENERIC = { error: "", values: { sent: "1" } };
+  try {
+    const v = passwordResetRequestSchema.parse({ email: text(data, "email") });
+    await requestPasswordReset(v.email, `${await appOrigin()}/reset-password/`);
+  } catch (error) {
+    if (error instanceof ZodError) return { error: describe(error) };
+    logActionFailure("password-reset-request", error);
+  }
+  // Same response whether the email existed, was rate limited, or a token was actually sent.
+  return GENERIC;
+}
+
+export async function resetPasswordAction(_state: FormState, data: FormData): Promise<FormState> {
+  try {
+    const v = passwordResetSchema.parse({ token: text(data, "token"), password: text(data, "password") });
+    await resetPassword(v.token, v.password);
+  } catch (error) { return { error: describe(error) }; }
+  redirect("/login");
 }
 
 export async function logoutAction() {

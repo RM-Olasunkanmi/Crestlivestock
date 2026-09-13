@@ -12,6 +12,7 @@ export default async function LoginPage() {
     <Heading eyebrow="ACCOUNT" title="Sign in" detail="Access your organization's farms, pens and evidence." />
     <div className="workspace"><section className="panel">
       <LoginForm />
+      <p className="hint"><Link href="/forgot-password">Forgot your password?</Link></p>
       <p className="hint">No account yet? <Link href="/signup">Create an organization</Link>.</p>
     </section></div>
   </>;

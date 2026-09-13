@@ -6,6 +6,7 @@ import { resolveContext } from "../server/context";
 import { AuthError } from "../server/auth";
 import { AuthorizationError, DomainError } from "../server/livestock";
 import { roleHasCapability, type Capability } from "../domain/auth";
+import { logActionFailure } from "../server/observability";
 
 export type SaveState = { error: string; values?: Record<string, string>; attempt?: number };
 export async function saveRecord(kind: string, parentId: string, _state: SaveState, data: FormData): Promise<SaveState> {
@@ -42,8 +43,8 @@ export async function saveRecord(kind: string, parentId: string, _state: SaveSta
       if (error.code === "23503" || error.code === "42501") return fail("The selected hierarchy or evidence reference is not available in this organization.");
       if (error.code === "23514") return fail("Record rejected: check chronology, quantity direction, available population and correction reason. Reconciliation must match a count at or after the latest event, with the exact variance.");
     }
-    console.error("Record save failed", error);
-    return fail("Unable to save. Check the server configuration and database connection; your record was not confirmed. Retry using this form.");
+    const requestId = logActionFailure("record-save", error, { kind });
+    return fail(`Unable to save (ref: ${requestId}). Check the server configuration and database connection; your record was not confirmed. Retry using this form.`);
   }
   revalidatePath("/", "layout");
   redirect(`${destination}?saved=1`);

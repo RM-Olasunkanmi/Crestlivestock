@@ -15,6 +15,8 @@ export const signupSchema = z.object({
   organizationName: orgNameSchema, organizationSlug: orgSlugSchema,
 }).strict();
 export const loginSchema = z.object({ email: emailSchema, password: passwordSchema }).strict();
+export const passwordResetRequestSchema = z.object({ email: emailSchema }).strict();
+export const passwordResetSchema = z.object({ token: z.string().trim().min(20).max(200), password: passwordSchema }).strict();
 export const inviteSchema = z.object({ email: emailSchema, role: z.enum(roles) }).strict();
 export const membershipUpdateSchema = z.object({
   membershipId: z.uuid(), role: z.enum(roles).optional(), status: z.enum(membershipStatuses).optional(),
