@@ -28,11 +28,21 @@ function objectKey(organizationId: string, penId: string, captureId: string, ext
 export class SupabaseCaptureStorage implements CaptureStorage {
   constructor(private readonly baseUrl: string, private readonly serviceRoleKey: string, private readonly bucket: string) {}
 
+  // Both `apikey` and `Authorization: Bearer` are sent on every call. Supabase's newer opaque
+  // sb_secret_... service-role keys (replacing the legacy JWT-format service_role key) are not
+  // JWTs, and Storage's gateway rejects an Authorization-only request with a JWT-parsing error
+  // ("Invalid Compact JWS") when only Authorization is set -- the `apikey` header is what the
+  // gateway actually authenticates against for the newer key format. Sending both keeps this
+  // working for either key format.
+  private get authHeaders(): Record<string, string> {
+    return { apikey: this.serviceRoleKey, Authorization: `Bearer ${this.serviceRoleKey}` };
+  }
+
   async upload(input: { organizationId: string; penId: string; captureId: string; contentType: string; extension: string; bytes: Buffer }): Promise<string> {
     const key = objectKey(input.organizationId, input.penId, input.captureId, input.extension);
     const res = await fetch(`${this.baseUrl}/storage/v1/object/${this.bucket}/${key}`, {
       method: "POST",
-      headers: { Authorization: `Bearer ${this.serviceRoleKey}`, "Content-Type": input.contentType, "x-upsert": "false" },
+      headers: { ...this.authHeaders, "Content-Type": input.contentType, "x-upsert": "false" },
       body: new Uint8Array(input.bytes),
     });
     if (!res.ok) throw new Error(`Capture upload failed (${res.status}): ${await res.text()}`);
@@ -42,7 +52,7 @@ export class SupabaseCaptureStorage implements CaptureStorage {
   async resolveViewUrl(fileReference: string): Promise<string> {
     const res = await fetch(`${this.baseUrl}/storage/v1/object/sign/${this.bucket}/${fileReference}`, {
       method: "POST",
-      headers: { Authorization: `Bearer ${this.serviceRoleKey}`, "Content-Type": "application/json" },
+      headers: { ...this.authHeaders, "Content-Type": "application/json" },
       body: JSON.stringify({ expiresIn: 300 }),
     });
     if (!res.ok) throw new Error(`Signing capture view URL failed (${res.status}): ${await res.text()}`);
@@ -52,7 +62,7 @@ export class SupabaseCaptureStorage implements CaptureStorage {
 
   async delete(fileReference: string): Promise<void> {
     const res = await fetch(`${this.baseUrl}/storage/v1/object/${this.bucket}/${fileReference}`, {
-      method: "DELETE", headers: { Authorization: `Bearer ${this.serviceRoleKey}` },
+      method: "DELETE", headers: this.authHeaders,
     });
     if (!res.ok) throw new Error(`Capture delete failed (${res.status}): ${await res.text()}`);
   }

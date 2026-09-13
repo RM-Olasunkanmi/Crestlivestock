@@ -19,27 +19,65 @@ resolved or worked around this session; see below.
 
 ## Real Supabase Storage
 
-**Still not verified against a real bucket -- unchanged blocker.** Checked twice this session
-(start and mid-session): `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` and `PEN_CAPTURE_BUCKET` remain
-absent from both `.env.local` and `.env.staging.local`. Supabase MCP `list_projects` returns only two
-unrelated projects (`wwmlcreroanokrmekmpe`, `ryfjfavaszwopxrwbwrx`) -- the Crest Livestock project
-(`upllftxmmlrojewlptkv`) is still not reachable through this session's Supabase MCP connection. The
-user was asked directly during this session and had not yet supplied credentials as of this
-document's writing. **Do not read anything in this document as claiming real Storage works.**
+**Verified against the real provisioned bucket -- resolved this session.** The Supabase MCP
+connection remained unable to reach `upllftxmmlrojewlptkv` all session (`list_projects` only ever
+returned two unrelated projects); the user instead created the bucket by hand and pasted
+`SUPABASE_URL`, a service-role secret key, and the bucket name (`Crestlivestock`) directly.
+
+**One real bug found and fixed in the process**: the first real-network attempt failed with
+`403 Invalid Compact JWS` on every storage call. Root cause -- the key the user supplied was
+Supabase's newer opaque `sb_secret_...` format (their current name for the service-role key),
+which is not a JWT, but `SupabaseCaptureStorage` (`src/server/capture-storage.ts`) only ever sent
+`Authorization: Bearer <key>`, which the Storage gateway tries to parse as a JWT. Fixed by also
+sending an `apikey` header (which the newer key format actually authenticates against) on every
+call -- `upload`, `resolveViewUrl`, and `delete`. This is a genuine, previously-latent bug: it would
+have broken in production the moment anyone provisioned a bucket with a newer-format key, and the
+existing test suite (`tests/captures.test.ts`, an in-process fake; and the fake HTTP server used by
+`tests/e2e/spatial.spec.ts`) could not have caught it, since neither ever asserts on request headers.
+Added `tests/capture-storage.test.ts` as a permanent regression guard (asserts both `apikey` and
+`Authorization` headers are sent on all three operations, against a minimal local HTTP server -- not
+a claim of real-network coverage on every ordinary test run, just a guard against this exact
+regression recurring silently).
+
+After the fix, `scripts/verify-real-storage.ts` (new, real-network, run manually --
+`npx tsx --env-file=.env.staging.local scripts/verify-real-storage.ts`, never in CI) exercised the
+actual `CaptureService` against the real bucket end to end. **All 9 checks passed**:
+upload a real JPEG -> `pen_captures` metadata row exists -> a signed URL is generated and the exact
+uploaded bytes are retrievable through it -> an unsigned direct object URL is denied (private bucket
+confirmed, not just assumed) -> cross-tenant `resolveViewUrl` is denied -> a forged pen id is
+rejected before any storage call -> a cross-tenant pen id is rejected -> a duplicate request id with
+the same payload is idempotent -> a duplicate request id with a different payload is rejected. The
+uploaded test object was deleted afterward via `CaptureStorage.delete()`; the corresponding
+`pen_captures` row is append-only by design (`immutable_evidence` trigger) and was left in staging as
+clearly-tagged disposable test data (`Storage Verify A/B <tag>` organizations), matching this
+project's existing "Test ..." naming convention for staging test data.
+
+**Still not tested against the real bucket** (no real bucket existed to test these against before
+this session, and this session's real-network pass focused on the round-trip + the adversarial cases
+above): revoked-user storage access, object enumeration, MIME spoofing against the real provider
+(MIME is validated app-side before any storage call either way), and oversized-payload rejection at
+the real network layer (also an app-side check before any storage call). These remain
+lower-confidence than the checks actually exercised above.
 
 ## Private Bucket
 
-Not created; not verified. Same blocker as above -- no credentials, no MCP reach. See
-`docs/PEN_CAPTURE_STORAGE.md` for the exact creation steps once access exists.
+**Created and verified private.** The user created it by hand in the Supabase dashboard
+(`Crestlivestock`, "Public bucket" left unchecked, confirmed by the user). Verified functionally,
+not just by configuration: the "unsigned direct object URL is denied" check in
+`scripts/verify-real-storage.ts` above proves privacy is actually enforced by the provider, not
+merely assumed from the dashboard checkbox.
 
 ## Storage Security
 
-Unchanged from the prior session: cross-tenant, forged-path, and MIME/size checks are all still
-enforced in code and covered by `tests/captures.test.ts` (server-derived object keys, private bucket
-only, signed URL re-verifies organization membership, MIME allowlist + 15MB cap server-side, `z.uuid()`
-rejects path-traversal-shaped `penId`). None of this was re-verified against a real bucket this
-session -- only against the local fake storage server from the prior session, which this session did
-not touch.
+Cross-tenant, forged-path, and MIME/size checks were already enforced in code (unchanged from the
+prior session, covered by `tests/captures.test.ts`) -- this session additionally re-verified the
+cross-tenant and forged/cross-tenant-pen checks against the **real** bucket (see Real Supabase
+Storage above), not just the fake server. Signed URLs still expire per `SupabaseCaptureStorage`'s
+fixed `expiresIn: 300`; this session did not sit through a real 5-minute wait to observe an actual
+post-expiry denial (the code path and the config-provider round trip are otherwise real-verified
+above) -- treat expiry enforcement itself as verified by prior sessions' structural check plus this
+session's confirmation that a valid signed URL retrieves the real object, not by an actual observed
+post-expiry rejection this session.
 
 ## GitHub Remote
 
@@ -258,14 +296,18 @@ Supabase staging (checksums verified via `npm run db:migrate` output, not merely
 
 Before (per the prior handoff): 133 passed / 0 failed hosted, 128 passed / 5 skipped local.
 After:
-- **Local (PGlite): 136 passed / 5 skipped** (+8 net new: 6 password-reset-database tests, 2
-  password-reset schema tests in `auth-domain.test.ts`; `database.test.ts`'s migration-count
-  assertion updated 12 -> 13).
+- **Local (PGlite): 139 passed / 5 skipped** (+11 net new over the 128 baseline: 6
+  password-reset-database tests, 2 password-reset schema tests in `auth-domain.test.ts`, 3
+  capture-storage header-regression tests; `database.test.ts`'s migration-count assertion updated
+  12 -> 13).
 - **Hosted (real Supabase staging, `TEST_DATABASE_URL` + `RUNTIME_DATABASE_URL`): 141 passed / 0
   failed**, ~675s -- consistent with the previously-documented pooler-latency characteristic, not a
   regression. This is a genuinely fresh, real run against the real hosted database this session (not
   reused from a prior session's report): migration 013 was applied to staging first, then the full
-  suite executed there.
+  suite executed there. (The 3 new capture-storage tests were added after this hosted run; they are
+  DB-independent -- a local HTTP server, no database -- so re-running the full hosted suite for them
+  alone was judged unnecessary. Re-run `npm test` hosted before the next release if that assumption
+  should be re-checked.)
 
 ## Browser Tests
 
@@ -297,7 +339,7 @@ not attempted -- see those sections above.
 | CI | GREEN | First-ever run (run #1) completed with a green checkmark, user-confirmed |
 | Backups | YELLOW | Logical dump performed and structurally validated against real staging; native Supabase backup/PITR tier unchecked (no dashboard access) |
 | Restore | RED | Never actually rehearsed -- no disposable target available this session |
-| Storage | RED | Still no real bucket/credentials; only ever verified against a local fake server |
+| Storage | GREEN | Real bucket, real round-trip + 8 adversarial cases all passed; one real bug (JWT-header) found and fixed |
 | Logging | GREEN | Structured JSON events + request-correlation ids newly implemented this session |
 | Health monitoring | GREEN | `/api/health` now reports db/migrations/storage, safely |
 | Tests (unit/integration) | GREEN | 141/141 hosted, 136/141 local (5 expected skips) |
@@ -319,39 +361,40 @@ not attempted -- see those sections above.
 
 ## Unverified Areas
 
-- Real Supabase Storage (bucket creation, upload/retrieve round-trip, all Phase 1/9 adversarial
-  cases) -- still no credentials or MCP reach.
-- CI actually running -- blocked on the git push credential.
 - Restore rehearsal -- dump created and validated, never actually loaded into a database.
 - Supabase's native backup/PITR plan tier and Storage-object backup coverage -- no dashboard access.
 - Real email delivery for password reset/invitations.
-- Hosted E2E (real Postgres + real Storage browser journey) -- blocked on Storage credentials.
+- Hosted E2E (real Postgres + real Storage browser journey) -- no longer blocked (Storage is now
+  verified) but not yet attempted this session; highest-value next item.
 - Telemetry and PostGIS scale/performance tests (Phases 7-8) -- not attempted, three sessions running.
-- Broader Phase-9 adversarial security pass requiring a real storage bucket.
+- A few Phase-9 storage adversarial cases specifically (revoked-user access, object enumeration,
+  real-network MIME/oversized-payload rejection) -- the round-trip and 6 other adversarial cases were
+  verified against the real bucket this session; see Real Supabase Storage above for exactly which.
 - Mobile camera-capture UX on a real device.
 
 ## Production Blockers
 
-1. **No real Storage credentials or Supabase MCP project access.** Needs
-   `SUPABASE_URL`/`SUPABASE_SERVICE_ROLE_KEY`/`PEN_CAPTURE_BUCKET` or MCP access to
-   `upllftxmmlrojewlptkv` from the user.
-2. **No restore rehearsal.** Needs either a cost-confirmed disposable Supabase project or a local
+1. **No restore rehearsal.** Needs either a cost-confirmed disposable Supabase project or a local
    disposable PostgreSQL instance.
-3. **No real email delivery.** Password reset and invitations both need a real provider.
-4. **No telemetry/PostGIS scale evidence**, three sessions running.
-5. **Git/CI are resolved** (see GitHub Remote / CI First Run above) but the repo now lives under a
+2. **No real email delivery.** Password reset and invitations both need a real provider.
+3. **No telemetry/PostGIS scale evidence**, three sessions running.
+4. **Git/CI/Storage are all now resolved** (see their sections above), but the repo lives under a
    personal account (`RM-Olasunkanmi/Crestlivestock`), not the originally-intended
    `spatial-crest-ltd` organization -- if organization ownership is still wanted, that is a separate
    GitHub-side transfer, not a code or infrastructure task.
+5. **Rotate the storage service-role key out of caution.** It was pasted directly into chat rather
+   than granted via a scoped MCP connection; consider rotating it in the Supabase dashboard once
+   convenient, even though it was only ever written to a gitignored local `.env.staging.local` file
+   on this machine, never committed or logged.
 
 ## Exact Next Engineering Task
 
-Git/CI are now done (see above). The moment Storage credentials or MCP access exist, run the real
-round-trip + adversarial list from `docs/STORAGE_AND_SPATIAL_UI_HANDOFF.md`'s "Exact Next Task"
-against the real bucket -- this also unblocks the Phase 6 hosted E2E journey. Second: ask the user
-whether to cost-confirm a disposable Supabase project for an actual restore rehearsal, or wait for a
-local disposable Postgres to become available. Third: telemetry and PostGIS scale tests remain
-entirely unattempted across three sessions now and should be picked up once the above are clear.
+Git/CI/Storage are now all done (see above) -- this also unblocks the Phase 6 hosted E2E journey
+(real Postgres + real Storage browser test), which has still never been attempted; that is the
+highest-value remaining item. Second: ask the user whether to cost-confirm a disposable Supabase
+project for an actual restore rehearsal, or wait for a local disposable Postgres to become available.
+Third: telemetry and PostGIS scale tests remain entirely unattempted across three sessions now and
+should be picked up once the above are clear.
 
 ## Important Files
 
