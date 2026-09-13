@@ -52,14 +52,19 @@ repo, its 5 commits and clean working tree were untouched by the missing binary 
 there all along, just unusable without the executable.
 
 The user supplied `https://github.com/spatial-crest-ltd/Crestlivestock.git` as an empty target repo.
-Added as `origin`. **Push has not completed**: this sandboxed shell disables all interactive
+Added as `origin`. **Push still not completed.** This sandboxed shell disables all interactive
 credential prompts (`fatal: Cannot prompt because user interactivity has been disabled`), so an
-HTTPS push needs an explicit credential. The user was asked and chose to supply a GitHub Personal
-Access Token; as of this document's writing it had not yet arrived in the conversation. **Exact next
-step**: once a token with `repo`/Contents-write access to `spatial-crest-ltd/Crestlivestock` is
-provided, run `git push -u origin main` using it (embedded in the remote URL for one command only,
-never logged, never written to a file) and then watch the resulting Actions run rather than assuming
-the YAML is correct.
+HTTPS push needs an explicit credential. The user supplied two different GitHub Personal Access
+Tokens across two attempts (each used for exactly one push command, embedded in a one-off remote
+URL rather than stored in `origin`, and cleared from the session afterward -- never logged, never
+written to a file). **Both attempts returned the identical error**: `remote: Write access to
+repository not granted` / HTTP 403. A PAT can never grant more access than the underlying GitHub
+account already has on the target repo -- `spatial-crest-ltd` is an organization, and the most
+likely explanation is that the account that generated these tokens has Read (or no) access to
+`spatial-crest-ltd/Crestlivestock`, not Write/Admin. This needs to be resolved on GitHub's side (an
+org owner granting the account Write access, or adding it to a team that has it) before another push
+attempt is worth making. **Exact next step**: once repo-level Write access is confirmed for the
+token's account, retry `git push` with the same or a fresh token -- no code-side change is needed.
 
 ## CI First Run
 
