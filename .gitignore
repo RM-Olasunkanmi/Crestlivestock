@@ -1,0 +1,24 @@
+# Unrelated personal 3D-printing files, not part of the Crest Livestock project
+*.stl
+*.3mf
+*.scad
+lampshade-PIC1/
+lampshade-PIC1.zip
+PIC1.jpeg
+PIC21.jpeg
+PIC3.jpeg
+PIC4.jpeg
+
+# OS/editor cruft
+Thumbs.db
+.DS_Store
+
+node_modules/
+.next/
+.env*
+!.env.example
+.data/
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo

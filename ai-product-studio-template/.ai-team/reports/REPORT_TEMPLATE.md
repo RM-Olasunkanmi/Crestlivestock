@@ -1,0 +1,25 @@
+# Report
+
+WHAT CHANGED?
+
+WHY DOES IT MATTER?
+
+WHAT CAN THE PRODUCT DO NOW?
+
+WHAT STILL DOES NOT WORK?
+
+WHAT DID WE LEARN?
+
+WHAT SHOULD WE DO NEXT?
+
+WHAT NEEDS MY DECISION?
+
+## Record
+
+Task ID: NONE
+Role: NONE
+Date: UNSET
+Evidence inspected: NONE
+Finding labels: NONE
+Gate result: NOT ASSESSED
+Handoff: NONE

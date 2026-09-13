@@ -1,0 +1,2701 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    body{margin:0;}
+    a{color:inherit;text-decoration:none;}
+    *{box-sizing:border-box;}
+    ::-webkit-scrollbar{width:8px;height:8px;}
+    ::-webkit-scrollbar-thumb{background:rgba(128,128,128,0.35);border-radius:4px;}
+  </style>
+</helmet>
+<div style="{{ S.shell }}">
+  <div style="{{ S.sidebar }}">
+    <div style="{{ S.brandBlock }}">
+      <div style="{{ S.brandMark }}">CL</div>
+      <div>
+        <div style="{{ S.brandName }}">CrestLivestock</div>
+        <div style="{{ S.brandTag }}">SPATIAL INTELLIGENCE</div>
+      </div>
+    </div>
+    <div style="{{ S.navList }}">
+      <sc-for list="{{ navItems }}" as="item" hint-placeholder-count="10">
+        <button type="button" style="{{ item.style }}" onClick="{{ item.onClick }}" disabled="{{ item.disabled }}">
+          <span style="{{ item.dotStyle }}"></span>
+          <span style="{{ S.navLabel }}">{{ item.label }}</span>
+          <sc-if value="{{ item.badge }}" hint-placeholder-val="{{ false }}">
+            <span style="{{ S.navBadge }}">{{ item.badge }}</span>
+          </sc-if>
+        </button>
+      </sc-for>
+    </div>
+    <div style="{{ S.sidebarFooter }}">
+      <button type="button" style="{{ S.farmSelector }}" aria-label="Farm: {{ farm.name }}">
+        <div style="{{ S.farmSelectorLabel }}">FARM</div>
+        <div style="{{ S.farmSelectorName }}">{{ farmDisplayName }}</div>
+      </button>
+      <button type="button" style="{{ S.themeToggleRow }}" onClick="{{ toggleTheme }}" role="switch" aria-checked="{{ isDarkTheme }}" aria-label="Toggle dark theme">
+        <span style="{{ S.themeLabel }}">{{ themeLabelText }}</span>
+        <div style="{{ S.themeSwitchTrack }}"><div style="{{ S.themeSwitchThumb }}"></div></div>
+      </button>
+      <div style="{{ S.userRow }}">
+        <div style="{{ S.userAvatar }}">JO</div>
+        <div>
+          <div style="{{ S.userName }}">J. Okafor</div>
+          <div style="{{ S.userRole }}">Farm Manager</div>
+        </div>
+      </div>
+      <div style="{{ S.footerAttribution }}">A Spatial Crest product</div>
+    </div>
+  </div>
+
+  <div style="{{ S.mainCol }}">
+    <div style="{{ S.topBar }}">
+      <div style="{{ S.topBarLeft }}">
+        <div style="{{ S.topBarTitle }}">{{ screenTitle }}</div>
+        <div style="{{ S.demoPill }}">DEMO DATA</div>
+      </div>
+      <div style="{{ S.topBarRight }}">
+        <input style="{{ S.searchInput }}" placeholder="Search pen, zone, sensor…" aria-label="Search pen, zone, sensor"></input>
+        <button type="button" style="{{ S.simButton }}" onClick="{{ openSim }}">Simulation</button>
+        <div style="{{ S.statusChip }}"><span style="{{ S.statusDotGreen }}"></span>MONITORING ACTIVE</div>
+      </div>
+    </div>
+
+    <div style="{{ S.content }}">
+      <sc-if value="{{ isOverview }}" hint-placeholder-val="{{ true }}">
+        <div style="{{ S.overviewHeader }}">
+          <div>
+            <div style="{{ S.farmName }}">{{ farm.name }}</div>
+            <div style="{{ S.farmSub }}">Demo Farm · Broiler Production · 5 Houses · 12 Zones</div>
+          </div>
+        </div>
+        <div style="{{ S.metricGrid }}">
+          <sc-for list="{{ metricCards }}" as="m" hint-placeholder-count="4">
+            <div style="{{ S.metricCard }}">
+              <div style="{{ S.metricLabel }}">{{ m.label }}</div>
+              <div style="{{ m.valueStyle }}">{{ m.value }}</div>
+              <div style="{{ S.metricSub }}">{{ m.sub }}</div>
+            </div>
+          </sc-for>
+        </div>
+        <div style="{{ S.overviewBody }}">
+          <div style="{{ S.mapCard }}">
+            <div style="{{ S.mapCardHeader }}">
+              <div style="{{ S.mapCardTitle }}">Farm Map</div>
+              <button type="button" style="{{ S.mapCardLink }}" onClick="{{ goToMap }}">Open full map →</button>
+            </div>
+            <svg viewBox="0 0 1200 680" style="{{ S.mapSvg }}">
+              <rect x="20" y="20" width="1160" height="640" style="{{ S.farmBoundary }}"></rect>
+              <sc-for list="{{ mapHouseBoxes }}" as="hb" hint-placeholder-count="5">
+                <g>
+                  <rect x="{{ hb.x }}" y="{{ hb.y }}" width="{{ hb.w }}" height="{{ hb.h }}" style="{{ hb.rectStyle }}"></rect>
+                  <text x="{{ hb.labelX }}" y="{{ hb.labelY }}" style="{{ hb.labelStyle }}">{{ hb.name }}</text>
+                </g>
+              </sc-for>
+              <sc-for list="{{ mapZoneBoxes }}" as="zb" hint-placeholder-count="12">
+                <rect x="{{ zb.x }}" y="{{ zb.y }}" width="{{ zb.w }}" height="{{ zb.h }}" rx="3" style="{{ zb.rectStyle }}" onClick="{{ zb.onClick }}" tabIndex="0" role="button" aria-label="{{ zb.ariaLabel }}" onKeyDown="{{ zb.onKeyDown }}"></rect>
+              </sc-for>
+            </svg>
+            <div style="{{ S.legendRow }}">
+              <sc-for list="{{ legendItems }}" as="lg" hint-placeholder-count="4">
+                <div style="{{ S.legendItem }}"><span style="{{ lg.dotStyle }}"></span>{{ lg.label }}</div>
+              </sc-for>
+            </div>
+          </div>
+          <div style="{{ S.attentionCard }}">
+            <div style="{{ S.attentionHeader }}">Attention Required</div>
+            <sc-if value="{{ hasAlerts }}" hint-placeholder-val="{{ false }}">
+              <sc-for list="{{ overviewAlerts }}" as="al" hint-placeholder-count="3">
+                <div style="{{ S.alertRow }}" onClick="{{ al.onClick }}">
+                  <span style="{{ al.dotStyle }}"></span>
+                  <div style="{{ S.alertRowBody }}">
+                    <div style="{{ S.alertTitle }}">{{ al.title }}</div>
+                    <div style="{{ S.alertMeta }}">{{ al.location }} · {{ al.time }}</div>
+                  </div>
+                </div>
+              </sc-for>
+            </sc-if>
+            <sc-if value="{{ noAlerts }}" hint-placeholder-val="{{ true }}">
+              <div style="{{ S.emptyState }}">All zones nominal. No attention items.</div>
+            </sc-if>
+          </div>
+        </div>
+
+        <div style="{{ S.popLedgerCard }}">
+          <div style="{{ S.popLedgerHeader }}">
+            <div style="{{ S.popLedgerTitle }}">Performance</div>
+          </div>
+          <div style="{{ S.taskCardMetaRow }}">Evidence-backed dimensions, compared against this farm's own history. No blended score. No cross-farm comparison yet. "Data confidence" below reflects environmental sensor coverage only — it does not measure cost/revenue entry completeness or count recency.</div>
+
+          <div style="{{ S.popLedgerEventsLabel }}">Economic</div>
+          <sc-if value="{{ perf.econ.hasClosedCycle }}" hint-placeholder-val="{{ false }}">
+            <div style="{{ S.taskCardReason }}">Most recently closed cycle ({{ perf.econ.cycleLabel }}), single pen, not farm-wide: cost {{ perf.econ.costLabel }}, revenue {{ perf.econ.revenueLabel }}.<span style="{{ S.evidenceTagFact }}">FACT</span></div>
+            <div style="{{ S.taskCardReason }}">{{ perf.econ.changeLabel }}<sc-if value="{{ perf.econ.changeLabelIsCalc }}" hint-placeholder-val="{{ false }}"><span style="{{ S.evidenceTagCalc }}">CALCULATION</span></sc-if></div>
+          </sc-if>
+          <sc-if value="{{ perf.econ.noClosedCycle }}" hint-placeholder-val="{{ true }}">
+            <div style="{{ S.insufficientBox }}">INSUFFICIENT DATA. No closed production cycle yet — start and close a cycle from Pen Intelligence to begin building economic performance history.</div>
+          </sc-if>
+          <div style="{{ S.obsMetaRow }}">Data confidence: {{ perf.dataConfidenceLabel }}</div>
+
+          <div style="{{ S.popLedgerEventsLabel }}">Population</div>
+          <div style="{{ S.taskCardReason }}">{{ perf.pop.summaryLabel }}, across all pens.<span style="{{ S.evidenceTagCalc }}">CALCULATION</span></div>
+          <div style="{{ S.taskCardReason }}">{{ perf.pop.mortalityLabel }}, all pens.<span style="{{ S.evidenceTagFact }}">FACT</span></div>
+          <div style="{{ S.obsMetaRow }}">Data confidence: {{ perf.dataConfidenceLabel }}</div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ isMap }}" hint-placeholder-val="{{ false }}">
+        <div style="{{ S.mapScreen }}">
+          <div style="{{ S.hierarchyPanel }}">
+            <div style="{{ S.hierarchyHeader }}">{{ farm.name }}</div>
+            <sc-for list="{{ hierarchyHouses }}" as="h" hint-placeholder-count="5">
+              <div>
+                <button type="button" style="{{ h.rowStyle }}" onClick="{{ h.onToggle }}" aria-expanded="{{ h.expanded }}">
+                  <span style="{{ h.caretStyle }}">▸</span>
+                  <span style="{{ S.hierarchyHouseName }}">{{ h.name }}</span>
+                  <span style="{{ h.statusDotStyle }}"></span>
+                </button>
+                <sc-if value="{{ h.expanded }}" hint-placeholder-val="{{ true }}">
+                  <sc-for list="{{ h.zones }}" as="z" hint-placeholder-count="3">
+                    <button type="button" style="{{ z.rowStyle }}" onClick="{{ z.onClick }}">
+                      <span style="{{ z.statusDotStyle }}"></span>
+                      <span>{{ z.name }}</span>
+                      <span style="{{ S.hierarchyZoneMeta }}">{{ z.cageCount }} pens</span>
+                    </button>
+                  </sc-for>
+                </sc-if>
+              </div>
+            </sc-for>
+          </div>
+
+          <div style="{{ S.mapMain }}">
+            <div style="{{ S.layerBar }}">
+              <sc-for list="{{ layerOptions }}" as="lo" hint-placeholder-count="5">
+                <button type="button" style="{{ lo.style }}" onClick="{{ lo.onClick }}" aria-pressed="{{ lo.pressed }}">{{ lo.label }}</button>
+              </sc-for>
+            </div>
+            <svg viewBox="0 0 1200 680" style="{{ S.mapSvgLarge }}">
+              <rect x="20" y="20" width="1160" height="640" style="{{ S.farmBoundary }}"></rect>
+              <rect x="800" y="360" width="340" height="240" rx="3" style="{{ S.yardBox }}"></rect>
+              <text x="970" y="485" style="{{ S.yardLabel }}">OPEN YARD · UNMAPPED</text>
+              <sc-for list="{{ mapHouseBoxes }}" as="hb" hint-placeholder-count="5">
+                <g>
+                  <rect x="{{ hb.x }}" y="{{ hb.y }}" width="{{ hb.w }}" height="{{ hb.h }}" style="{{ hb.rectStyle }}"></rect>
+                  <text x="{{ hb.labelX }}" y="{{ hb.labelY }}" style="{{ hb.labelStyle }}">{{ hb.name }}</text>
+                </g>
+              </sc-for>
+              <sc-for list="{{ mapZoneBoxesDetailed }}" as="zb" hint-placeholder-count="12">
+                <g>
+                  <rect x="{{ zb.x }}" y="{{ zb.y }}" width="{{ zb.w }}" height="{{ zb.h }}" rx="3" style="{{ zb.rectStyle }}" onClick="{{ zb.onClick }}" tabIndex="0" role="button" aria-label="{{ zb.ariaLabel }}" onKeyDown="{{ zb.onKeyDown }}"></rect>
+                  <text x="{{ zb.labelX }}" y="{{ zb.labelY }}" style="{{ zb.labelStyle }}">{{ zb.name }}</text>
+                </g>
+              </sc-for>
+              <sc-for list="{{ mapCageBoxes }}" as="cb" hint-placeholder-count="72">
+                <rect x="{{ cb.x }}" y="{{ cb.y }}" width="{{ cb.w }}" height="{{ cb.h }}" rx="2" style="{{ cb.rectStyle }}" onClick="{{ cb.onClick }}" tabIndex="0" role="button" aria-label="{{ cb.ariaLabel }}" onKeyDown="{{ cb.onKeyDown }}"></rect>
+              </sc-for>
+              <sc-for list="{{ mapSensorDots }}" as="sd" hint-placeholder-count="12">
+                <circle cx="{{ sd.cx }}" cy="{{ sd.cy }}" r="4" style="{{ sd.style }}"></circle>
+              </sc-for>
+            </svg>
+            <div style="{{ S.legendRow }}">
+              <sc-for list="{{ legendItems }}" as="lg" hint-placeholder-count="4">
+                <div style="{{ S.legendItem }}"><span style="{{ lg.dotStyle }}"></span>{{ lg.label }}</div>
+              </sc-for>
+              <div style="{{ S.legendSpacer }}"></div>
+              <div style="{{ S.coordHint }}">Layer: {{ activeLayerLabel }}</div>
+            </div>
+          </div>
+
+          <sc-if value="{{ showZonePanel }}" hint-placeholder-val="{{ false }}">
+            <div style="{{ S.contextPanel }}">
+              <div style="{{ S.contextPanelHeader }}">
+                <div>
+                  <div style="{{ S.contextTitle }}">{{ selectedZone.name }}</div>
+                  <div style="{{ S.contextSub }}">{{ selectedZone.houseName }} · {{ selectedZone.cageCount }} pens · {{ selectedZone.psiTotal }}</div>
+                </div>
+                <button type="button" style="{{ S.closeBtn }}" onClick="{{ closeContext }}" aria-label="Close panel">×</button>
+              </div>
+              <div style="{{ S.contextStatusRow }}">
+                <div style="{{ selectedZone.statusBadgeStyle }}">{{ selectedZone.statusLabel }}</div>
+                <div style="{{ S.contextMonoId }}">{{ selectedZone.sensorId }}</div>
+              </div>
+              <div style="{{ S.contextWhyLabel }}">{{ selectedZone.decisionReason }}</div>
+              <div style="{{ S.technicalTag }}">{{ selectedZone.technicalLabel }}</div>
+              <sc-if value="{{ selectedZone.canCreateTask }}" hint-placeholder-val="{{ false }}">
+                <button type="button" style="{{ S.createTaskBtn }}" onClick="{{ selectedZone.onCreateTask }}">Create Task</button>
+              </sc-if>
+              <div style="{{ S.contextMetricsGrid }}">
+                <div style="{{ S.contextMetric }}"><div style="{{ S.contextMetricLabel }}">Temperature</div><div style="{{ S.contextMetricValue }}">{{ selectedZone.temp }}°C</div></div>
+                <div style="{{ S.contextMetric }}"><div style="{{ S.contextMetricLabel }}">Humidity</div><div style="{{ S.contextMetricValue }}">{{ selectedZone.humidity }}%</div></div>
+                <div style="{{ S.contextMetric }}"><div style="{{ S.contextMetricLabel }}">CO₂</div><div style="{{ S.contextMetricValue }}">{{ selectedZone.co2 }} ppm</div></div>
+                <div style="{{ S.contextMetric }}"><div style="{{ S.contextMetricLabel }}">Activity</div><div style="{{ S.contextMetricValue }}">{{ selectedZone.activityLabel }}</div></div>
+              </div>
+              <div style="{{ S.contextCagesLabel }}">Pens in this zone</div>
+              <div style="{{ S.contextCageList }}">
+                <sc-for list="{{ selectedZone.cages }}" as="c" hint-placeholder-count="6">
+                  <button type="button" style="{{ c.rowStyle }}" onClick="{{ c.onClick }}">
+                    <span style="{{ c.dotStyle }}"></span>
+                    <span style="{{ S.contextCageId }}">{{ c.id }}</span>
+                    <span style="{{ S.contextCagePop }}">{{ c.observedPop }} / {{ c.expectedPop }}</span>
+                  </button>
+                </sc-for>
+              </div>
+            </div>
+          </sc-if>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ isEnvironment }}" hint-placeholder-val="{{ false }}">
+        <div style="{{ S.envScreen }}">
+          <div style="{{ S.envHeader }}">
+            <div>
+              <div style="{{ S.farmName }}">{{ farm.name }} — Environment</div>
+              <div style="{{ S.farmSub }}">{{ envRollup.reasonLine }}</div>
+            </div>
+            <div style="{{ envRollup.badgeStyle }}">{{ envRollup.statusLabel }}</div>
+          </div>
+          <div style="{{ S.envSensorGrid }}">
+            <sc-for list="{{ envSensorCards }}" as="ec" hint-placeholder-count="12">
+              <button type="button" style="{{ ec.cardStyle }}" onClick="{{ ec.onClick }}">
+                <div style="{{ S.envCardTop }}">
+                  <div style="{{ S.envCardId }}">{{ ec.sensorId }}</div>
+                  <div style="{{ ec.freshnessBadgeStyle }}">{{ ec.freshnessLabel }}</div>
+                </div>
+                <div style="{{ S.envCardLoc }}">{{ ec.breadcrumb }}</div>
+                <div style="{{ S.envCardReadings }}">
+                  <div style="{{ S.envReading }}"><span style="{{ S.envReadingLabel }}">TEMP</span><span style="{{ S.envReadingValue }}">{{ ec.tempDisplay }}</span></div>
+                  <div style="{{ S.envReading }}"><span style="{{ S.envReadingLabel }}">HUM</span><span style="{{ S.envReadingValue }}">{{ ec.humDisplay }}</span></div>
+                  <div style="{{ S.envReading }}"><span style="{{ S.envReadingLabel }}">CO2</span><span style="{{ S.envReadingValue }}">{{ ec.co2Display }}</span></div>
+                  <div style="{{ S.envReading }}"><span style="{{ S.envReadingLabel }}">NH3</span><span style="{{ S.envReadingValue }}">{{ ec.ammDisplay }}</span></div>
+                </div>
+                <div style="{{ ec.statusRowStyle }}"><span style="{{ ec.statusDotStyle }}"></span><span style="{{ ec.decisionBadgeStyle }}">{{ ec.decisionLabel }}</span>{{ ec.reason }}</div>
+              </button>
+            </sc-for>
+          </div>
+        </div>
+
+        <sc-if value="{{ showEnvDetail }}" hint-placeholder-val="{{ false }}">
+          <div style="{{ S.contextPanel }}">
+            <div style="{{ S.contextPanelHeader }}">
+              <div>
+                <div style="{{ S.contextTitle }}">{{ envDetail.sensorId }}</div>
+                <div style="{{ S.contextSub }}">{{ envDetail.breadcrumb }}</div>
+              </div>
+              <button type="button" style="{{ S.closeBtn }}" onClick="{{ closeEnvDetail }}" aria-label="Close panel">×</button>
+            </div>
+            <div style="{{ S.contextStatusRow }}">
+              <div style="{{ envDetail.statusBadgeStyle }}">{{ envDetail.statusLabel }}</div>
+              <div style="{{ envDetail.freshnessBadgeStyle }}">{{ envDetail.freshnessLabel }}</div>
+            </div>
+            <div style="{{ S.pointCloudCaption }}">{{ envDetail.reason }}</div>
+            <div style="{{ S.envDetailMetaGrid }}">
+              <div style="{{ S.contextMetric }}"><div style="{{ S.contextMetricLabel }}">Connectivity</div><div style="{{ S.contextMetricValue }}">{{ envDetail.connectivityLabel }}</div></div>
+              <div style="{{ S.contextMetric }}"><div style="{{ S.contextMetricLabel }}">Battery</div><div style="{{ S.contextMetricValue }}">{{ envDetail.batteryLabel }}</div></div>
+              <div style="{{ S.contextMetric }}"><div style="{{ S.contextMetricLabel }}">Last Reading</div><div style="{{ S.contextMetricValue }}">{{ envDetail.lastReadingLabel }}</div></div>
+            </div>
+            <div style="{{ S.cageTrendsHeader }}">Measurement Trends · Last 24h <span style="{{ S.demoInline }}">(simulated)</span></div>
+            <div style="{{ S.envTrendList }}">
+              <sc-for list="{{ envDetail.trends }}" as="tr" hint-placeholder-count="5">
+                <div style="{{ S.trendCard }}">
+                  <div style="{{ S.trendLabel }}">{{ tr.label }}</div>
+                  <svg viewBox="0 0 100 32" style="{{ S.trendSvg }}" preserveAspectRatio="none">
+                    <polyline points="{{ tr.points }}" style="{{ tr.lineStyle }}"></polyline>
+                  </svg>
+                  <div style="{{ S.trendFooter }}"><span>Current <b style="{{ S.trendCurrent }}">{{ tr.current }}</b></span></div>
+                </div>
+              </sc-for>
+            </div>
+          </div>
+        </sc-if>
+      </sc-if>
+
+      <sc-if value="{{ isTasks }}" hint-placeholder-val="{{ false }}">
+        <div style="{{ S.contentPad }}">
+          <div style="{{ S.popLedgerEventsLabel }}">Recurring Attention</div>
+          <div style="{{ S.taskCardMetaRow }}">Pens with 2 or more tasks in this farm's history. A count, not a diagnosis or a risk score — investigate the linked tasks to understand why.</div>
+          <sc-if value="{{ hasRecurringPens }}" hint-placeholder-val="{{ false }}">
+            <div style="{{ S.taskList }}">
+              <sc-for list="{{ recurringPens }}" as="rp" hint-placeholder-count="2">
+                <div style="{{ S.taskCard }}">
+                  <div style="{{ S.taskCardTop }}">
+                    <div style="{{ S.taskCardTitle }}">{{ rp.penLabel }}</div>
+                    <div style="{{ S.obsMetaRow }}">{{ rp.countLabel }}</div>
+                  </div>
+                  <div style="{{ S.taskCardBreadcrumb }}">{{ rp.breadcrumb }}</div>
+                  <div style="{{ S.taskCardMetaRow }}">
+                    <sc-for list="{{ rp.breakdown }}" as="bd" hint-placeholder-count="3">
+                      <span style="{{ bd.style }}">{{ bd.count }} {{ bd.label }}</span>
+                    </sc-for>
+                  </div>
+                  <div style="{{ S.obsMetaRow }}">Most recent: {{ rp.mostRecentLabel }}</div>
+                  <div style="{{ S.taskCardReason }}">Latest recorded reason: {{ rp.latestReasonLabel }}</div>
+                  <sc-if value="{{ rp.latestReasonIsAtCompletion }}" hint-placeholder-val="{{ false }}">
+                    <div style="{{ S.obsMetaRow }}">Decision state observed at completion of the most recent task, not a claim that the pattern has a known cause.</div>
+                  </sc-if>
+                  <div style="{{ S.popLedgerEventsLabel }}">Evidence — linked tasks</div>
+                  <div style="{{ S.popLedgerEventList }}">
+                    <sc-for list="{{ rp.evidence }}" as="ev" hint-placeholder-count="3">
+                      <div style="{{ S.popLedgerEventRow }}">
+                        <span style="{{ ev.style }}">{{ ev.decisionLabel }}</span>
+                        <span style="{{ S.popLedgerEventReason }}">{{ ev.title }}</span>
+                        <span style="{{ S.popLedgerEventTime }}">{{ ev.dateLabel }}</span>
+                      </div>
+                    </sc-for>
+                  </div>
+                </div>
+              </sc-for>
+            </div>
+          </sc-if>
+          <sc-if value="{{ noRecurringPens }}" hint-placeholder-val="{{ true }}">
+            <div style="{{ S.insufficientBox }}">INSUFFICIENT DATA. No pen has 2 or more tasks yet — this accumulates as tasks are created over time.</div>
+          </sc-if>
+
+          <div style="{{ S.popLedgerEventsLabel }}">All Tasks</div>
+          <div style="{{ S.tasksToolbar }}">
+            <select ref="{{ taskFilters.statusRef }}" style="{{ S.taskFilterSelect }}" onChange="{{ taskFilters.onChangeStatus }}" aria-label="Filter by status">
+              <sc-for list="{{ taskFilters.statusOptions }}" as="op" hint-placeholder-count="5">
+                <option value="{{ op.key }}">{{ op.label }}</option>
+              </sc-for>
+            </select>
+            <select ref="{{ taskFilters.decisionRef }}" style="{{ S.taskFilterSelect }}" onChange="{{ taskFilters.onChangeDecision }}" aria-label="Filter by decision level">
+              <sc-for list="{{ taskFilters.decisionOptions }}" as="op" hint-placeholder-count="5">
+                <option value="{{ op.key }}">{{ op.label }}</option>
+              </sc-for>
+            </select>
+            <select ref="{{ taskFilters.assigneeRef }}" style="{{ S.taskFilterSelect }}" onChange="{{ taskFilters.onChangeAssignee }}" aria-label="Filter by assignee">
+              <sc-for list="{{ taskFilters.assigneeOptions }}" as="op" hint-placeholder-count="5">
+                <option value="{{ op.key }}">{{ op.label }}</option>
+              </sc-for>
+            </select>
+          </div>
+
+          <sc-if value="{{ noTasks }}" hint-placeholder-val="{{ true }}">
+            <div style="{{ S.emptyState }}">No tasks yet. Create one from a WATCH, PREVENT, RESPOND or DATA ISSUE decision on the Farm Map or Pen Intelligence.</div>
+          </sc-if>
+
+          <sc-if value="{{ hasTasks }}" hint-placeholder-val="{{ false }}">
+            <div style="{{ S.taskList }}">
+              <sc-for list="{{ taskCards }}" as="tk" hint-placeholder-count="3">
+                <div style="{{ S.taskCard }}">
+                  <div style="{{ S.taskCardTop }}">
+                    <div style="{{ S.taskCardTitleRow }}">
+                      <div style="{{ tk.decisionBadgeStyle }}">{{ tk.decisionLabel }}</div>
+                      <div style="{{ S.taskCardTitle }}">{{ tk.title }}</div>
+                    </div>
+                    <div style="{{ tk.statusStyle }}">{{ tk.statusLabel }}</div>
+                  </div>
+                  <div style="{{ S.taskCardBreadcrumb }}">{{ tk.breadcrumb }}</div>
+                  <div style="{{ S.taskCardReason }}">{{ tk.reason }}</div>
+                  <div style="{{ S.obsMetaRow }}">{{ tk.creationSnapshotLabel }}</div>
+                  <sc-if value="{{ tk.hasCompletionSnapshot }}" hint-placeholder-val="{{ false }}">
+                    <div style="{{ S.obsMetaRow }}">{{ tk.completionSnapshotLabel }}</div>
+                    <div style="{{ S.obsMetaRow }}">Observed state only, not a claim that this task caused the change.</div>
+                  </sc-if>
+                  <div style="{{ S.taskCardMetaRow }}">
+                    <span>Assigned to: <b>{{ tk.assigneeLabel }}</b></span>
+                    <span>Due: {{ tk.dueLabel }}</span>
+                    <span>Created {{ tk.createdLabel }}</span>
+                  </div>
+                  <select ref="{{ tk.assigneeSelectRef }}" style="{{ S.taskFilterSelect }}" onChange="{{ tk.onChangeAssignee }}" aria-label="Assign staff member">
+                    <sc-for list="{{ tk.staffOptions }}" as="sf" hint-placeholder-count="4">
+                      <option value="{{ sf.staffId }}">{{ sf.name }}</option>
+                    </sc-for>
+                  </select>
+                  <sc-if value="{{ tk.hasOutcome }}" hint-placeholder-val="{{ false }}">
+                    <div style="{{ S.taskOutcomeBox }}"><b>Outcome:</b> {{ tk.outcomeText }}</div>
+                  </sc-if>
+                  <sc-for list="{{ tk.observations }}" as="ob" hint-placeholder-count="0">
+                    <div style="{{ S.obsCard }}">
+                      <div style="{{ S.obsCardTop }}">
+                        <span style="{{ S.obsCategoryTag }}">{{ ob.categoryLabel }}</span>
+                        <span style="{{ S.obsValidationTag }}">{{ ob.validationLabel }}</span>
+                      </div>
+                      <div style="{{ S.obsNotesText }}">{{ ob.notes }}</div>
+                      <div style="{{ S.obsMetaRow }}">{{ ob.byLabel }} · {{ ob.whenLabel }} · {{ ob.sourceLabel }}</div>
+                      <div style="{{ S.obsMetaLine }}">{{ ob.byLabel }} · {{ ob.whenLabel }} · {{ ob.sourceLabel }}</div>
+                    </div>
+                  </sc-for>
+                  <sc-if value="{{ tk.isCompleting }}" hint-placeholder-val="{{ false }}">
+                    <div style="{{ S.taskCompletePanel }}">
+                      <input style="{{ S.simSelect }}" value="{{ tk.completionOutcome }}" onChange="{{ tk.onChangeCompletionOutcome }}" placeholder="What did you find / do? (optional)"></input>
+                      <div style="{{ S.taskCardActions }}">
+                        <button type="button" style="{{ S.simRunBtn }}" onClick="{{ tk.submitCompleteTask }}">Mark Completed</button>
+                        <button type="button" style="{{ S.taskActionBtn }}" onClick="{{ tk.closeCompleteTask }}">Cancel</button>
+                      </div>
+                    </div>
+                  </sc-if>
+                  <div style="{{ S.taskCardActions }}">
+                    <sc-if value="{{ tk.canAdvance }}" hint-placeholder-val="{{ false }}">
+                      <button type="button" style="{{ S.taskActionBtn }}" onClick="{{ tk.onAdvance }}">{{ tk.advanceLabel }}</button>
+                    </sc-if>
+                    <sc-if value="{{ tk.canComplete }}" hint-placeholder-val="{{ false }}">
+                      <button type="button" style="{{ S.taskActionBtn }}" onClick="{{ tk.onOpenComplete }}">Complete</button>
+                    </sc-if>
+                    <sc-if value="{{ tk.canRecordObservation }}" hint-placeholder-val="{{ false }}">
+                      <button type="button" style="{{ S.taskActionBtn }}" onClick="{{ tk.onRecordObservation }}">Record Observation</button>
+                    </sc-if>
+                    <sc-if value="{{ tk.canCancel }}" hint-placeholder-val="{{ false }}">
+                      <button type="button" style="{{ S.taskActionBtnDanger }}" onClick="{{ tk.onCancel }}">Cancel Task</button>
+                    </sc-if>
+                  </div>
+                </div>
+              </sc-for>
+            </div>
+          </sc-if>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ isEconomics }}" hint-placeholder-val="{{ false }}">
+        <div style="{{ S.contentPad }}">
+          <div style="{{ S.tasksToolbar }}">
+            <button type="button" style="{{ S.createTaskBtn }}" onClick="{{ openAddCost }}">Add Cost Entry</button>
+            <button type="button" style="{{ S.createTaskBtn }}" onClick="{{ openAddRevenue }}">Add Revenue Entry</button>
+          </div>
+          <div style="{{ S.simNote }}">Farm location: {{ farmGeoLabel }}. All figures below are recorded manual entries — demo data only, no live accounting integration.</div>
+
+          <sc-if value="{{ econData.noEntries }}" hint-placeholder-val="{{ true }}">
+            <div style="{{ S.emptyState }}">No cost or revenue entries recorded yet. Add one to begin building economic evidence for this farm.</div>
+          </sc-if>
+
+          <sc-if value="{{ econData.hasAnyEntries }}" hint-placeholder-val="{{ false }}">
+            <div style="{{ S.popLedgerGrid }}">
+              <div style="{{ S.popLedgerCell }}">
+                <div style="{{ S.popLedgerCellLabel }}">RECORDED TOTAL COST</div>
+                <div style="{{ S.popLedgerCellValue }}">{{ econData.totalCostLabel }}</div>
+                <div style="{{ S.popLedgerCellSub }}">Sum of recorded entries<span style="{{ S.evidenceTagFact }}">FACT</span></div>
+              </div>
+              <div style="{{ S.popLedgerCell }}">
+                <div style="{{ S.popLedgerCellLabel }}">RECORDED TOTAL REVENUE</div>
+                <div style="{{ S.popLedgerCellValue }}">{{ econData.totalRevenueLabel }}</div>
+                <div style="{{ S.popLedgerCellSub }}">Sum of recorded entries<span style="{{ S.evidenceTagFact }}">FACT</span></div>
+              </div>
+              <div style="{{ S.popLedgerCell }}">
+                <div style="{{ S.popLedgerCellLabel }}">NET RECORDED MOVEMENT</div>
+                <div style="{{ econData.netStyle }}">{{ econData.netLabel }}</div>
+                <div style="{{ S.popLedgerCellSub }}">Revenue minus cost, recorded only<span style="{{ S.evidenceTagCalc }}">CALCULATION</span></div>
+              </div>
+            </div>
+
+            <div style="{{ S.popLedgerEventsLabel }}">Cost by Category</div>
+            <div style="{{ S.taskCardMetaRow }}">
+              <sc-for list="{{ econData.costByCategory }}" as="cc" hint-placeholder-count="4">
+                <span>{{ cc.label }}: <b>{{ cc.amountLabel }}</b></span>
+              </sc-for>
+            </div>
+            <div style="{{ S.popLedgerEventsLabel }}">Revenue by Category</div>
+            <div style="{{ S.taskCardMetaRow }}">
+              <sc-for list="{{ econData.revenueByCategory }}" as="rc" hint-placeholder-count="3">
+                <span>{{ rc.label }}: <b>{{ rc.amountLabel }}</b></span>
+              </sc-for>
+            </div>
+
+            <div style="{{ S.popLedgerEventsLabel }}">Recent Entries</div>
+            <div style="{{ S.taskList }}">
+              <sc-for list="{{ econData.recentEntries }}" as="ee" hint-placeholder-count="5">
+                <div style="{{ S.obsCard }}">
+                  <div style="{{ S.obsCardTop }}">
+                    <span style="{{ ee.kindStyle }}">{{ ee.kindLabel }}</span>
+                    <span style="{{ S.obsCategoryTag }}">{{ ee.catLabel }}</span>
+                    <span style="{{ S.obsValidationTag }}">{{ ee.amountLabel }}</span>
+                  </div>
+                  <div style="{{ S.obsNotesText }}">{{ ee.description }}</div>
+                  <sc-if value="{{ ee.hasProductLine }}" hint-placeholder-val="{{ false }}">
+                    <div style="{{ S.obsMetaRow }}">{{ ee.productLine }}</div>
+                  </sc-if>
+                  <sc-if value="{{ ee.hasUnitPrice }}" hint-placeholder-val="{{ false }}">
+                    <div style="{{ S.obsMetaRow }}">Unit price: {{ ee.unitPriceLabel }}<span style="{{ S.evidenceTagCalc }}">CALCULATION</span></div>
+                  </sc-if>
+                  <div style="{{ S.obsMetaRow }}">{{ ee.scopeLabel }} · {{ ee.dateLabel }}</div>
+                </div>
+              </sc-for>
+            </div>
+          </sc-if>
+
+          <div style="{{ S.popLedgerEventsLabel }}">Production Cycles</div>
+          <sc-if value="{{ econData.hasCycles }}" hint-placeholder-val="{{ false }}">
+            <div style="{{ S.taskList }}">
+              <sc-for list="{{ econData.cycleCards }}" as="cy" hint-placeholder-count="2">
+                <div style="{{ S.taskCard }}">
+                  <div style="{{ S.taskCardTop }}">
+                    <div style="{{ S.taskCardTitle }}">{{ cy.breadcrumb }}</div>
+                    <div style="{{ cy.statusStyle }}">{{ cy.statusLabel }}</div>
+                  </div>
+                  <div style="{{ S.taskCardMetaRow }}">
+                    <span>Started: {{ cy.startedLabel }}</span>
+                    <span>Closed: {{ cy.closedLabel }}</span>
+                  </div>
+                  <div style="{{ S.taskCardReason }}">{{ cy.popDaysLabel }}<sc-if value="{{ cy.popDaysIsCalc }}" hint-placeholder-val="{{ false }}"><span style="{{ S.evidenceTagCalc }}">CALCULATION</span></sc-if></div>
+                  <div style="{{ S.taskCardReason }}">Cost per population-day: {{ cy.costPerPopDay }}<sc-if value="{{ cy.costPerPopDayIsCalc }}" hint-placeholder-val="{{ false }}"><span style="{{ S.evidenceTagCalc }}">CALCULATION</span></sc-if></div>
+                  <sc-if value="{{ cy.costPerPopDayNote }}" hint-placeholder-val="{{ false }}">
+                    <div style="{{ S.obsMetaRow }}">{{ cy.costPerPopDayNote }}</div>
+                  </sc-if>
+                  <div style="{{ S.taskCardReason }}">Cost per surviving animal: {{ cy.costPerSurvivor }}<sc-if value="{{ cy.costPerSurvivorIsCalc }}" hint-placeholder-val="{{ false }}"><span style="{{ S.evidenceTagCalc }}">CALCULATION</span></sc-if></div>
+                  <sc-if value="{{ cy.hasCostPerSurvivorNote }}" hint-placeholder-val="{{ false }}">
+                    <div style="{{ S.obsMetaRow }}">{{ cy.costPerSurvivorNote }}</div>
+                  </sc-if>
+                  <sc-if value="{{ cy.noCostPerSurvivorNote }}" hint-placeholder-val="{{ true }}">
+                    <div style="{{ S.obsMetaRow }}">Uses closing population count at cycle close, a different measure from population-days above.</div>
+                  </sc-if>
+                  <sc-if value="{{ cy.canClose }}" hint-placeholder-val="{{ false }}">
+                    <div style="{{ S.taskCardActions }}">
+                      <button type="button" style="{{ S.taskActionBtn }}" onClick="{{ cy.onClose }}">Close Cycle</button>
+                    </div>
+                  </sc-if>
+                </div>
+              </sc-for>
+            </div>
+          </sc-if>
+          <sc-if value="{{ econData.noCycles }}" hint-placeholder-val="{{ true }}">
+            <div style="{{ S.emptyState }}">No production cycles started yet. Start one from a pen's Pen Intelligence view.</div>
+          </sc-if>
+
+          <div style="{{ S.popLedgerEventsLabel }}">Cycle History (per pen, ≥2 closed cycles)</div>
+          <sc-if value="{{ econData.hasHistory }}" hint-placeholder-val="{{ false }}">
+            <div style="{{ S.taskList }}">
+              <sc-for list="{{ econData.cycleHistoryStrips }}" as="hs" hint-placeholder-count="1">
+                <div style="{{ S.taskCard }}">
+                  <div style="{{ S.taskCardTitle }}">{{ hs.penLabel }} — {{ hs.cycleCount }} closed cycles</div>
+                  <div style="{{ S.taskCardMetaRow }}">
+                    <sc-for list="{{ hs.points }}" as="pt" hint-placeholder-count="3">
+                      <span>{{ pt.dateLabel }}: cost {{ pt.costLabel }}<sc-if value="{{ pt.hasRevenue }}" hint-placeholder-val="{{ false }}">, revenue {{ pt.revenueLabel }}</sc-if></span>
+                    </sc-for>
+                  </div>
+                  <div style="{{ S.obsMetaRow }}">{{ hs.netNote }}<sc-if value="{{ hs.netNoteIsCalc }}" hint-placeholder-val="{{ false }}"><span style="{{ S.evidenceTagCalc }}">CALCULATION</span></sc-if><sc-if value="{{ hs.netNoteIsInsufficient }}" hint-placeholder-val="{{ false }}"><span style="{{ S.evidenceTagFact }}">INSUFFICIENT DATA</span></sc-if></div>
+                </div>
+              </sc-for>
+            </div>
+          </sc-if>
+          <sc-if value="{{ econData.noHistory }}" hint-placeholder-val="{{ true }}">
+            <div style="{{ S.insufficientBox }}">INSUFFICIENT DATA. No pen yet has 2 closed cycles to compare — history accumulates as more cycles are closed.</div>
+          </sc-if>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ isCage }}" hint-placeholder-val="{{ false }}">
+        <div style="{{ S.cageScreen }}">
+          <button type="button" style="{{ S.cageBack }}" onClick="{{ goToMap }}">← Back to Farm Map</button>
+          <div style="{{ S.cageHeader }}">
+            <div>
+              <div style="{{ S.cageBreadcrumb }}">{{ selectedCage.breadcrumb }}</div>
+              <div style="{{ S.cageTitle }}">{{ selectedCage.fullId }}</div>
+              <div style="{{ S.cageCoords }}">{{ selectedCage.dimensionsLine }}</div>
+              <div style="{{ S.cageCoords }}">Centroid: {{ selectedCage.lat }}, {{ selectedCage.lon }}</div>
+            </div>
+            <div style="{{ S.cageAttentionWrap }}">
+              <div style="{{ selectedCage.attentionBadgeStyle }}">{{ selectedCage.attentionLabel }}</div>
+              <div style="{{ S.technicalTag }}">{{ selectedCage.technicalLabel }}</div>
+            </div>
+          </div>
+
+          <div style="{{ S.cageMetricGrid }}">
+            <div style="{{ S.cageMetricCard }}">
+              <div style="{{ S.cageMetricLabel }}">Population</div>
+              <div style="{{ S.cageMetricBig }}">{{ selectedCage.observedPop }}</div>
+              <div style="{{ S.cageMetricLine }}">Expected {{ selectedCage.expectedPop }} · Variance <span style="{{ selectedCage.varianceStyle }}">{{ selectedCage.varianceLabel }}</span></div>
+            </div>
+            <div style="{{ S.cageMetricCard }}">
+              <div style="{{ S.cageMetricLabel }}">Environmental Status</div>
+              <div style="{{ selectedCage.envValueStyle }}">{{ selectedCage.envLabel }}</div>
+              <div style="{{ S.cageMetricLine }}">Zone sensor {{ selectedCage.sensorId }}</div>
+            </div>
+            <div style="{{ S.cageMetricCard }}">
+              <div style="{{ S.cageMetricLabel }}">Activity</div>
+              <div style="{{ selectedCage.actValueStyle }}">{{ selectedCage.activityLabel }}</div>
+              <div style="{{ S.cageMetricLine }}">vs. recent baseline</div>
+            </div>
+            <div style="{{ S.cageMetricCard }}">
+              <div style="{{ S.cageMetricLabel }}">Sensor</div>
+              <div style="{{ S.cageMetricMono }}">{{ selectedCage.sensorId }}</div>
+              <div style="{{ selectedCage.sensorLineStyle }}">{{ selectedCage.sensorStatusLabel }} · {{ selectedCage.sensorLastReading }}</div>
+              <div style="{{ selectedCage.sensorFreshnessStyle }}">{{ selectedCage.sensorFreshnessLabel }}</div>
+            </div>
+          </div>
+
+          <div style="{{ S.popLedgerCard }}">
+            <div style="{{ S.popLedgerHeader }}">
+              <div style="{{ S.popLedgerTitle }}">Population Ledger</div>
+              <button type="button" style="{{ S.popLedgerAction }}" onClick="{{ openPopPanel }}">Log Activity</button>
+            </div>
+            <div style="{{ S.popLedgerGrid }}">
+              <div style="{{ S.popLedgerCell }}">
+                <div style="{{ S.popLedgerCellLabel }}">Opening</div>
+                <div style="{{ S.popLedgerCellValue }}">{{ selectedCage.ledger.opening }}</div>
+                <div style="{{ S.popLedgerCellSub }}">{{ selectedCage.ledger.placedLabel }}</div>
+              </div>
+              <div style="{{ S.popLedgerCell }}">
+                <div style="{{ S.popLedgerCellLabel }}">Additions</div>
+                <div style="{{ S.popLedgerCellValue }}">{{ selectedCage.ledger.additionsLabel }}</div>
+                <div style="{{ S.popLedgerCellSub }}">{{ selectedCage.ledger.additionsCount }} events</div>
+              </div>
+              <div style="{{ S.popLedgerCell }}">
+                <div style="{{ S.popLedgerCellLabel }}">Removals</div>
+                <div style="{{ S.popLedgerCellValue }}">{{ selectedCage.ledger.removalsLabel }}</div>
+                <div style="{{ S.popLedgerCellSub }}">{{ selectedCage.ledger.removalsCount }} events</div>
+              </div>
+              <div style="{{ S.popLedgerCell }}">
+                <div style="{{ S.popLedgerCellLabel }}">Expected</div>
+                <div style="{{ S.popLedgerCellValue }}">{{ selectedCage.ledger.expected }}</div>
+                <div style="{{ S.popLedgerCellSub }}">opening + additions − removals</div>
+              </div>
+              <div style="{{ S.popLedgerCell }}">
+                <div style="{{ S.popLedgerCellLabel }}">Last Physical Count</div>
+                <div style="{{ S.popLedgerCellValue }}">{{ selectedCage.ledger.observed }}</div>
+                <div style="{{ S.popLedgerCellSub }}">{{ selectedCage.ledger.observedAgo }}</div>
+              </div>
+              <div style="{{ S.popLedgerCell }}">
+                <div style="{{ S.popLedgerCellLabel }}">Discrepancy</div>
+                <div style="{{ selectedCage.ledger.discrepancyValueStyle }}">{{ selectedCage.ledger.discrepancyLabel }}</div>
+                <div style="{{ S.popLedgerCellSub }}">{{ selectedCage.ledger.discrepancyCaption }}</div>
+              </div>
+            </div>
+            <div style="{{ S.popLedgerEventsLabel }}">Recent Events</div>
+            <sc-if value="{{ selectedCage.ledger.hasEvents }}" hint-placeholder-val="{{ false }}">
+              <div style="{{ S.popLedgerEventList }}">
+                <sc-for list="{{ selectedCage.ledger.recentEvents }}" as="ev" hint-placeholder-count="5">
+                  <div style="{{ S.popLedgerEventRow }}">
+                    <span style="{{ ev.dirStyle }}">{{ ev.dirSymbol }}{{ ev.quantity }}</span>
+                    <span style="{{ S.popLedgerEventReason }}">{{ ev.reasonLabel }}</span>
+                    <span style="{{ S.popLedgerEventTime }}">{{ ev.timeLabel }}</span>
+                  </div>
+                </sc-for>
+              </div>
+            </sc-if>
+            <sc-if value="{{ selectedCage.ledger.noEvents }}" hint-placeholder-val="{{ true }}">
+              <div style="{{ S.emptyState }}">No ledger events recorded yet.</div>
+            </sc-if>
+          </div>
+
+          <div style="{{ S.popLedgerCard }}">
+            <div style="{{ S.popLedgerHeader }}">
+              <div style="{{ S.popLedgerTitle }}">Production Cycle</div>
+            </div>
+            <sc-if value="{{ selectedCage.cycle.hasActive }}" hint-placeholder-val="{{ false }}">
+              <div style="{{ S.taskCardMetaRow }}">
+                <span>Status: <b>OPEN</b></span>
+                <span>{{ selectedCage.cycle.activeStartedLabel }}</span>
+              </div>
+              <button type="button" style="{{ S.createTaskBtn }}" onClick="{{ selectedCage.cycle.onCloseCycle }}">Close Cycle</button>
+            </sc-if>
+            <sc-if value="{{ selectedCage.cycle.noActive }}" hint-placeholder-val="{{ true }}">
+              <button type="button" style="{{ S.createTaskBtn }}" onClick="{{ selectedCage.cycle.onStartCycle }}">Start Cycle</button>
+            </sc-if>
+            <div style="{{ S.obsMetaRow }}">{{ selectedCage.cycle.closedCount }} closed cycle(s) recorded for this pen.</div>
+          </div>
+
+          <div style="{{ S.pointCloudCard }}">
+            <div style="{{ S.layerBar }}">
+              <sc-for list="{{ penLayerOptions }}" as="lo" hint-placeholder-count="6">
+                <button type="button" style="{{ lo.style }}" onClick="{{ lo.onClick }}" aria-pressed="{{ lo.pressed }}">{{ lo.label }}</button>
+              </sc-for>
+            </div>
+            <div style="{{ S.pointCloudHeader }}">
+              <div style="{{ S.pointCloudTitle }}">{{ selectedCage.gridTitle }}</div>
+              <div style="{{ S.plannedTag }}">{{ selectedCage.gridTag }}</div>
+            </div>
+            <svg viewBox="0 0 160 104" style="{{ S.pointCloudSvg }}">
+              <sc-for list="{{ selectedCage.cells }}" as="cell" hint-placeholder-count="260">
+                <rect x="{{ cell.x }}" y="{{ cell.y }}" width="{{ cell.w }}" height="{{ cell.h }}" style="{{ cell.style }}"></rect>
+              </sc-for>
+            </svg>
+            <div style="{{ S.legendRow }}">
+              <sc-for list="{{ legendItems }}" as="lg" hint-placeholder-count="4">
+                <div style="{{ S.legendItem }}"><span style="{{ lg.dotStyle }}"></span>{{ lg.label }}</div>
+              </sc-for>
+            </div>
+            <div style="{{ S.pointCloudCaption }}">{{ selectedCage.gridCaption }}</div>
+          </div>
+
+          <sc-if value="{{ selectedCage.hasRecommendation }}" hint-placeholder-val="{{ false }}">
+            <div style="{{ S.recommendBox }}">
+              <div style="{{ S.recommendLabel }}">{{ selectedCage.recommendationLabel }}</div>
+              <div style="{{ S.recommendText }}">{{ selectedCage.recommendation }}</div>
+              <button type="button" style="{{ S.createTaskBtn }}" onClick="{{ selectedCage.onCreateTask }}">Create Task</button>
+            </div>
+          </sc-if>
+
+          <div style="{{ S.cageTrendsHeader }}">Sensor Trends · Last 24 Hours <span style="{{ S.demoInline }}">(simulated)</span></div>
+          <div style="{{ S.cageTrendGrid }}">
+            <sc-for list="{{ cageTrends }}" as="tr" hint-placeholder-count="5">
+              <div style="{{ S.trendCard }}">
+                <div style="{{ S.trendLabel }}">{{ tr.label }}</div>
+                <svg viewBox="0 0 100 32" style="{{ S.trendSvg }}" preserveAspectRatio="none">
+                  <polyline points="{{ tr.points }}" style="{{ tr.lineStyle }}"></polyline>
+                </svg>
+                <div style="{{ S.trendFooter }}">
+                  <span>Current <b style="{{ S.trendCurrent }}">{{ tr.current }}</b></span>
+                  <span style="{{ S.trendBaseline }}">baseline {{ tr.baseline }}</span>
+                </div>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+      </sc-if>
+    </div>
+  </div>
+
+  <sc-if value="{{ simOpen }}" hint-placeholder-val="{{ false }}">
+    <div style="{{ S.simOverlay }}" onClick="{{ closeSim }}"></div>
+    <div style="{{ S.simPanel }}">
+      <div style="{{ S.simHeader }}">
+        <div style="{{ S.simTitle }}">Simulation Controls</div>
+        <button type="button" style="{{ S.closeBtn }}" onClick="{{ closeSim }}" aria-label="Close simulation panel">×</button>
+      </div>
+      <div style="{{ S.simNote }}">Drives the simulated sensor layer feeding this prototype. Demo data only — no physical sensors are connected.</div>
+
+      <div style="{{ S.simFieldLabel }}">Target Farm</div>
+      <div style="{{ S.simFieldValue }}">{{ farm.name }}</div>
+
+      <div style="{{ S.simFieldLabel }}">Target Zone</div>
+      <select ref="{{ setSelectRef }}" style="{{ S.simSelect }}" value="{{ simTargetZone }}" onChange="{{ onChangeTargetZone }}">
+        <sc-for list="{{ zoneOptions }}" as="zo" hint-placeholder-count="12">
+          <option value="{{ zo.id }}">{{ zo.label }}</option>
+        </sc-for>
+      </select>
+
+      <div style="{{ S.simFieldLabel }}">Scenario</div>
+      <sc-for list="{{ scenarioOptions }}" as="so" hint-placeholder-count="6">
+        <button type="button" style="{{ so.rowStyle }}" onClick="{{ so.onClick }}" aria-pressed="{{ so.selected }}">
+          <span style="{{ so.radioStyle }}"></span>
+          <div>
+            <div style="{{ S.scenarioName }}">{{ so.label }}</div>
+            <div style="{{ S.scenarioDesc }}">{{ so.desc }}</div>
+          </div>
+        </button>
+      </sc-for>
+
+      <div style="{{ S.simFieldLabel }}">Simulation Speed</div>
+      <div style="{{ S.speedRow }}">
+        <sc-for list="{{ speedOptions }}" as="sp" hint-placeholder-count="3">
+          <button type="button" style="{{ sp.style }}" onClick="{{ sp.onClick }}" aria-pressed="{{ sp.selected }}">{{ sp.label }}</button>
+        </sc-for>
+      </div>
+
+      <div style="{{ S.simActions }}">
+        <button type="button" style="{{ S.simRunBtn }}" onClick="{{ runScenario }}">Run Scenario</button>
+        <button type="button" style="{{ S.simResetBtn }}" onClick="{{ resetSim }}">Reset to Normal</button>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ popPanelOpen }}" hint-placeholder-val="{{ false }}">
+    <div style="{{ S.simOverlay }}" onClick="{{ closePopPanel }}"></div>
+    <div style="{{ S.simPanel }}">
+      <div style="{{ S.simHeader }}">
+        <div style="{{ S.simTitle }}">Log Population Activity</div>
+        <button type="button" style="{{ S.closeBtn }}" onClick="{{ closePopPanel }}" aria-label="Close population panel">×</button>
+      </div>
+      <div style="{{ S.simNote }}">{{ popPanelPenLabel }}</div>
+
+      <div style="{{ S.speedRow }}">
+        <sc-for list="{{ popModeOptions }}" as="pm" hint-placeholder-count="2">
+          <button type="button" style="{{ pm.style }}" onClick="{{ pm.onClick }}" aria-pressed="{{ pm.selected }}">{{ pm.label }}</button>
+        </sc-for>
+      </div>
+
+      <sc-if value="{{ isPopEventMode }}" hint-placeholder-val="{{ true }}">
+        <div style="{{ S.simFieldLabel }}">Direction</div>
+        <div style="{{ S.speedRow }}">
+          <sc-for list="{{ popDirectionOptions }}" as="pd" hint-placeholder-count="2">
+            <button type="button" style="{{ pd.style }}" onClick="{{ pd.onClick }}" aria-pressed="{{ pd.selected }}">{{ pd.label }}</button>
+          </sc-for>
+        </div>
+        <div style="{{ S.simFieldLabel }}">Reason</div>
+        <select ref="{{ setReasonSelectRef }}" style="{{ S.simSelect }}" value="{{ popReasonCode }}" onChange="{{ onChangePopReason }}">
+          <sc-for list="{{ popReasonOptions }}" as="ro" hint-placeholder-count="6">
+            <option value="{{ ro.key }}">{{ ro.label }}</option>
+          </sc-for>
+        </select>
+        <div style="{{ S.simFieldLabel }}">Quantity</div>
+        <input style="{{ S.simSelect }}" value="{{ popQuantity }}" onChange="{{ onChangePopQuantity }}" placeholder="e.g. 12" inputMode="numeric"></input>
+        <div style="{{ S.simFieldLabel }}">Notes (optional)</div>
+        <input style="{{ S.simSelect }}" value="{{ popNotes }}" onChange="{{ onChangePopNotes }}" placeholder="Optional note"></input>
+        <div style="{{ S.simActions }}">
+          <button type="button" style="{{ S.simRunBtn }}" onClick="{{ submitPopEvent }}">Add Event</button>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ isPopCountMode }}" hint-placeholder-val="{{ false }}">
+        <div style="{{ S.simFieldLabel }}">Physical Count</div>
+        <input style="{{ S.simSelect }}" value="{{ popCountValue }}" onChange="{{ onChangePopCount }}" placeholder="e.g. 942" inputMode="numeric"></input>
+        <div style="{{ S.simNote }}">Recording a physical count updates the last-observed number used to calculate unaccounted birds. It does not add a ledger event.</div>
+        <div style="{{ S.simActions }}">
+          <button type="button" style="{{ S.simRunBtn }}" onClick="{{ submitPopCount }}">Record Count</button>
+        </div>
+      </sc-if>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ taskPanelOpen }}" hint-placeholder-val="{{ false }}">
+    <div style="{{ S.simOverlay }}" onClick="{{ closeTaskPanel }}"></div>
+    <div style="{{ S.simPanel }}">
+      <div style="{{ S.simHeader }}">
+        <div style="{{ S.simTitle }}">Create Task</div>
+        <button type="button" style="{{ S.closeBtn }}" onClick="{{ closeTaskPanel }}" aria-label="Close task panel">×</button>
+      </div>
+      <div style="{{ S.simFieldLabel }}">Title</div>
+      <input style="{{ S.simSelect }}" value="{{ taskTitle }}" onChange="{{ onChangeTaskTitle }}" placeholder="Task title"></input>
+      <div style="{{ S.simFieldLabel }}">Description (optional)</div>
+      <input style="{{ S.simSelect }}" value="{{ taskDescription }}" onChange="{{ onChangeTaskDescription }}" placeholder="Additional detail for the assignee"></input>
+      <div style="{{ S.simFieldLabel }}">Assign to</div>
+      <select ref="{{ taskPanelAssigneeRef }}" style="{{ S.simSelect }}" onChange="{{ onChangeTaskAssignee }}">
+        <sc-for list="{{ taskPanelStaffOptions }}" as="sf" hint-placeholder-count="4">
+          <option value="{{ sf.staffId }}">{{ sf.name }}</option>
+        </sc-for>
+      </select>
+      <div style="{{ S.simFieldLabel }}">Due date (optional)</div>
+      <input type="date" style="{{ S.simSelect }}" value="{{ taskDueAt }}" onChange="{{ onChangeTaskDue }}"></input>
+      <div style="{{ S.simActions }}">
+        <button type="button" style="{{ S.simRunBtn }}" onClick="{{ submitCreateTask }}">Create Task</button>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ obsPanelOpen }}" hint-placeholder-val="{{ false }}">
+    <div style="{{ S.simOverlay }}" onClick="{{ closeObservationPanel }}"></div>
+    <div style="{{ S.simPanel }}">
+      <div style="{{ S.simHeader }}">
+        <div style="{{ S.simTitle }}">Record Observation</div>
+        <button type="button" style="{{ S.closeBtn }}" onClick="{{ closeObservationPanel }}" aria-label="Close observation panel">×</button>
+      </div>
+      <div style="{{ S.simNote }}">{{ obsPanelTaskLabel }}</div>
+      <div style="{{ S.simFieldLabel }}">What did you check?</div>
+      <select ref="{{ obsCategoryRef }}" style="{{ S.simSelect }}" onChange="{{ onChangeObsCategory }}">
+        <sc-for list="{{ obsCategoryOptions }}" as="oc" hint-placeholder-count="6">
+          <option value="{{ oc.key }}">{{ oc.label }}</option>
+        </sc-for>
+      </select>
+      <div style="{{ S.simFieldLabel }}">What did you find?</div>
+      <input style="{{ S.simSelect }}" value="{{ obsNotes }}" onChange="{{ onChangeObsNotes }}" placeholder="e.g. Ventilation fan partially obstructed"></input>
+      <div style="{{ S.simFieldLabel }}">Observed by</div>
+      <select ref="{{ obsCapturedByRef }}" style="{{ S.simSelect }}" onChange="{{ onChangeObsCapturedBy }}">
+        <sc-for list="{{ obsStaffOptions }}" as="sf" hint-placeholder-count="4">
+          <option value="{{ sf.staffId }}">{{ sf.name }}</option>
+        </sc-for>
+      </select>
+      <div style="{{ S.simActions }}">
+        <button type="button" style="{{ S.simRunBtn }}" onClick="{{ submitObservation }}">Save Observation</button>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ econPanelOpen }}" hint-placeholder-val="{{ false }}">
+    <div style="{{ S.simOverlay }}" onClick="{{ closeEconPanel }}"></div>
+    <div style="{{ S.simPanel }}">
+      <div style="{{ S.simHeader }}">
+        <div style="{{ S.simTitle }}">{{ econPanelTitle }}</div>
+        <button type="button" style="{{ S.closeBtn }}" onClick="{{ closeEconPanel }}" aria-label="Close economics panel">×</button>
+      </div>
+      <div style="{{ S.simFieldLabel }}">Category</div>
+      <select ref="{{ econCategoryRef }}" style="{{ S.simSelect }}" onChange="{{ onChangeEconCategory }}">
+        <sc-for list="{{ econCategoryOptions }}" as="ec" hint-placeholder-count="6">
+          <option value="{{ ec.key }}">{{ ec.label }}</option>
+        </sc-for>
+      </select>
+      <div style="{{ S.simFieldLabel }}">Amount (₦)</div>
+      <input style="{{ S.simSelect }}" value="{{ econAmount }}" onChange="{{ onChangeEconAmount }}" placeholder="e.g. 250000" inputMode="decimal"></input>
+      <div style="{{ S.simFieldLabel }}">Date</div>
+      <input type="date" style="{{ S.simSelect }}" value="{{ econDate }}" onChange="{{ onChangeEconDate }}"></input>
+      <div style="{{ S.simFieldLabel }}">Description (optional)</div>
+      <input style="{{ S.simSelect }}" value="{{ econDescription }}" onChange="{{ onChangeEconDescription }}" placeholder="Short note"></input>
+      <sc-if value="{{ isRevenuePanel }}" hint-placeholder-val="{{ false }}">
+        <div style="{{ S.simFieldLabel }}">What was sold (optional)</div>
+        <input style="{{ S.simSelect }}" value="{{ econProduct }}" onChange="{{ onChangeEconProduct }}" placeholder="e.g. Broiler, Eggs, Catfish"></input>
+        <div style="{{ S.simFieldLabel }}">Quantity (optional)</div>
+        <input style="{{ S.simSelect }}" value="{{ econQuantity }}" onChange="{{ onChangeEconQuantity }}" placeholder="e.g. 500" inputMode="decimal"></input>
+        <div style="{{ S.simFieldLabel }}">Unit (optional)</div>
+        <input style="{{ S.simSelect }}" value="{{ econUnit }}" onChange="{{ onChangeEconUnit }}" placeholder="e.g. head, kg, tray"></input>
+        <div style="{{ S.obsMetaRow }}">Leave quantity/unit blank if unknown — the system will never guess a quantity or unit.</div>
+      </sc-if>
+      <div style="{{ S.simFieldLabel }}">Applies to</div>
+      <div style="{{ S.speedRow }}">
+        <sc-for list="{{ econScopeOptions }}" as="sc2" hint-placeholder-count="4">
+          <button type="button" style="{{ sc2.style }}" onClick="{{ sc2.onClick }}" aria-pressed="{{ sc2.selected }}">{{ sc2.label }}</button>
+        </sc-for>
+      </div>
+      <sc-if value="{{ showEconHouse }}" hint-placeholder-val="{{ false }}">
+        <select ref="{{ econHouseRef }}" style="{{ S.simSelect }}" onChange="{{ onChangeEconHouse }}">
+          <sc-for list="{{ econHouseOptions }}" as="ho" hint-placeholder-count="5">
+            <option value="{{ ho.key }}">{{ ho.label }}</option>
+          </sc-for>
+        </select>
+      </sc-if>
+      <sc-if value="{{ showEconZone }}" hint-placeholder-val="{{ false }}">
+        <select ref="{{ econZoneRef }}" style="{{ S.simSelect }}" onChange="{{ onChangeEconZone }}">
+          <sc-for list="{{ econZoneOptions }}" as="zo" hint-placeholder-count="3">
+            <option value="{{ zo.key }}">{{ zo.label }}</option>
+          </sc-for>
+        </select>
+      </sc-if>
+      <sc-if value="{{ showEconPen }}" hint-placeholder-val="{{ false }}">
+        <select ref="{{ econPenRef }}" style="{{ S.simSelect }}" onChange="{{ onChangeEconPen }}">
+          <sc-for list="{{ econPenOptions }}" as="po" hint-placeholder-count="6">
+            <option value="{{ po.key }}">{{ po.label }}</option>
+          </sc-for>
+        </select>
+        <select ref="{{ econCycleRef }}" style="{{ S.simSelect }}" onChange="{{ onChangeEconCycle }}">
+          <sc-for list="{{ econCycleOptions }}" as="cyo" hint-placeholder-count="2">
+            <option value="{{ cyo.key }}">{{ cyo.label }}</option>
+          </sc-for>
+        </select>
+      </sc-if>
+      <div style="{{ S.simActions }}">
+        <button type="button" style="{{ S.simRunBtn }}" onClick="{{ submitEconEntry }}">Save Entry</button>
+      </div>
+    </div>
+  </sc-if>
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{},&quot;initialTheme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;dark&quot;,&quot;tsType&quot;:&quot;'light'|'dark'&quot;,&quot;options&quot;:[&quot;light&quot;,&quot;dark&quot;],&quot;section&quot;:&quot;Behavior&quot;},&quot;initialScreen&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;overview&quot;,&quot;tsType&quot;:&quot;'overview'|'map'|'cage'&quot;,&quot;options&quot;:[&quot;overview&quot;,&quot;map&quot;,&quot;cage&quot;],&quot;section&quot;:&quot;Behavior&quot;}}">
+const LIGHT = {
+  bg:'#F6F5F2', surface:'#FFFFFF', surfaceAlt:'#F0EFEA', border:'#E1DFD8',
+  textPrimary:'#1B1D1F', textSecondary:'#6B6F76', textFaint:'#9498A0',
+  accent:'#1E6E78', accentSoft:'#E4EEEF', sidebarBg:'#FFFFFF',
+  green:'#2E7D53', greenSoft:'#E3F1E9', amber:'#B8791C', amberSoft:'#FBF0DE',
+  red:'#C0392B', redSoft:'#FBE7E4', offline:'#8A8F98', offlineSoft:'#EDEDEB',
+  shadow:'0 1px 2px rgba(20,20,15,0.04)'
+};
+const DARK = {
+  bg:'#14161A', surface:'#1B1E23', surfaceAlt:'#20242A', border:'#2A2E35',
+  textPrimary:'#F1F2F3', textSecondary:'#9198A1', textFaint:'#6E7480',
+  accent:'#57B8C2', accentSoft:'#1E353A', sidebarBg:'#17191E',
+  green:'#4CAF7D', greenSoft:'#1C2E23', amber:'#E0A83E', amberSoft:'#332818',
+  red:'#E1685C', redSoft:'#3A2220', offline:'#7D838C', offlineSoft:'#26292E',
+  shadow:'0 1px 2px rgba(0,0,0,0.3)'
+};
+const FONT = "'Archivo', sans-serif";
+const MONO = "'IBM Plex Mono', monospace";
+
+function rnd(seed){ const x = Math.sin(seed*99991.7)*10000; return x - Math.floor(x); }
+function round1(n){ return Math.round(n*10)/10; }
+
+const POPULATION_REASON_CODES = [
+  {key:'purchase', label:'Purchase', direction:'add'},
+  {key:'hatch_birth', label:'Hatch / Birth', direction:'add'},
+  {key:'transfer_in', label:'Transfer In', direction:'add'},
+  {key:'stocking', label:'Stocking', direction:'add'},
+  {key:'other_addition', label:'Other Addition', direction:'add'},
+  {key:'mortality', label:'Mortality', direction:'remove'},
+  {key:'sale', label:'Sale', direction:'remove'},
+  {key:'transfer_out', label:'Transfer Out', direction:'remove'},
+  {key:'culling', label:'Culling', direction:'remove'},
+  {key:'theft_loss', label:'Theft / Loss', direction:'remove'},
+  {key:'other_removal', label:'Other Removal', direction:'remove'},
+  {key:'unknown', label:'Unknown', direction:'remove'},
+];
+const REASON_LABEL_MAP = Object.fromEntries(POPULATION_REASON_CODES.map(r => [r.key, r.label]));
+// SIMULATION HEURISTIC, not a validated livestock threshold — carries forward the Phase 3
+// Open Decision #1 recommendation (population variance >=3.5% => PREVENT, <3.5% => WATCH).
+const PREVENT_SPLIT_PCT = 0.035;
+
+// Phase 4 — DEMO DATA, not real employees.
+const DEMO_STAFF = [
+  {name:'Ibrahim Yusuf', role:'Field Technician'},
+  {name:'Amaka Eze', role:'Field Technician'},
+  {name:'Tunde Bakare', role:'Farm Manager'},
+  {name:'Chinelo Okafor', role:'Field Technician'},
+];
+const TASK_STATUSES = ['OPEN','ASSIGNED','IN PROGRESS','COMPLETED','CANCELLED'];
+const TASK_ACTION_PREFIX = { RESPOND:'Inspect immediately', PREVENT:'Inspect before next cycle', WATCH:'Monitor closely', DATA_ISSUE:'Check sensor/data source' };
+
+// FieldObservation — open, extensible category vocabulary. Not species-specific; not a diagnosis taxonomy.
+// category is an open vocabulary (not fixed poultry-only checklist items).
+const OBSERVATION_CATEGORIES = [
+  {key:'ventilation', label:'Ventilation'},
+  {key:'water_access', label:'Water Access'},
+  {key:'population_count', label:'Population Count'},
+  {key:'general', label:'General'},
+  {key:'sensor_check', label:'Sensor / Data Check'},
+  {key:'other', label:'Other'},
+];
+const VALIDATION_STATUS_LABEL = { unreviewed:'Unreviewed', validated:'Validated', needs_review:'Needs Review' };
+
+// Phase 5 — Economic Intelligence Foundation. Manual entry only this slice (per founder decision).
+// Category vocabularies are open/extensible — not a closed accounting taxonomy.
+const COST_CATEGORIES = [
+  {key:'feed', label:'Feed'}, {key:'medication', label:'Medication'}, {key:'veterinary', label:'Veterinary Care'},
+  {key:'labour', label:'Labour'}, {key:'utilities', label:'Utilities'}, {key:'transport', label:'Transport'},
+  {key:'maintenance', label:'Maintenance'}, {key:'equipment', label:'Equipment'},
+  {key:'livestock_acquisition', label:'Livestock Acquisition'}, {key:'infrastructure', label:'Infrastructure'}, {key:'other', label:'Other'},
+];
+const REVENUE_CATEGORIES = [
+  {key:'livestock_sales', label:'Livestock Sales'}, {key:'egg_sales', label:'Egg Sales'}, {key:'other', label:'Other Revenue'},
+];
+const SPATIAL_SCOPE_OPTIONS = [
+  {key:'farm', label:'Whole Farm'}, {key:'house', label:'House'}, {key:'zone', label:'Zone'}, {key:'pen', label:'Pen'},
+];
+
+function computeLedgerDerived(pop){
+  let additions=0, removals=0, additionsCount=0, removalsCount=0;
+  pop.events.forEach(ev => {
+    if(ev.direction==='add'){ additions += ev.quantity; additionsCount++; }
+    else { removals += ev.quantity; removalsCount++; }
+  });
+  const expected = pop.opening + additions - removals;
+  const unaccounted = expected - pop.lastAccountedCount;
+  return { additions, removals, additionsCount, removalsCount, expected, unaccounted };
+}
+
+const HOUSE_DEFS = [
+  {id:'A', name:'House A', zones:3, x:60,  y:60,  w:330, h:260},
+  {id:'B', name:'House B', zones:3, x:430, y:60,  w:330, h:260},
+  {id:'C', name:'House C', zones:2, x:800, y:60,  w:340, h:260},
+  {id:'D', name:'House D', zones:2, x:60,  y:360, w:330, h:240},
+  {id:'E', name:'House E', zones:2, x:430, y:360, w:330, h:240},
+];
+
+const SimulationProvider = {
+  generateData(){
+    const houses = [];
+    const sensors = [];
+    let zoneSeed = 0;
+    HOUSE_DEFS.forEach(hd => {
+      const house = {id:hd.id, fullId:'HOUSE-'+hd.id, name:hd.name, x:hd.x, y:hd.y, w:hd.w, h:hd.h, expanded:true, zones:[]};
+      const gap = 14;
+      const zoneY = hd.y + 34;
+      const zoneH = hd.h - 34 - 14;
+      const zoneW = (hd.w - gap*(hd.zones+1)) / hd.zones;
+      for(let i=0;i<hd.zones;i++){
+        zoneSeed++;
+        const zx = hd.x + gap + i*(zoneW+gap);
+        const zid = hd.id + (i+1);
+        const cages = [];
+        const pad = 10, cgap = 6, cols = 3, rows = 2;
+        const cageW = (zoneW - pad*2 - cgap*(cols-1))/cols;
+        const cageH = (zoneH - pad*2 - cgap*(rows-1))/rows;
+        for(let r=0;r<rows;r++){
+          for(let c=0;c<cols;c++){
+            const idx = r*cols+c;
+            const cageSeed = zoneSeed*100+idx;
+            const expected = 700 + Math.round(rnd(cageSeed)*1000);
+            const naturalDrift = Math.round((rnd(cageSeed*3)-0.5)*0.03*expected);
+            const widthM = round1(6 + rnd(cageSeed*61)*4);
+            const lengthM = round1(10 + rnd(cageSeed*67)*8);
+            const realCols = Math.round(widthM/0.2), realRows = Math.round(lengthM/0.2);
+            const realCount = realCols*realRows;
+            const ratio = widthM/lengthM;
+            const dispTarget = 260;
+            const dispCols = Math.max(10, Math.round(Math.sqrt(dispTarget*ratio)));
+            const dispRows = Math.max(10, Math.round(dispTarget/dispCols));
+            const penId = zid + '-' + String(idx+1).padStart(3,'0');
+            const placedAt = Date.now() - (18 + Math.floor(rnd(cageSeed*59)*10))*24*3600*1000;
+            const numMortality = 1 + Math.floor(rnd(cageSeed*53)*3);
+            const popEvents = [];
+            for(let m=0;m<numMortality;m++){
+              const evSeed = cageSeed*131+m+1;
+              popEvents.push({
+                id: 'PE-'+penId+'-'+m, ts: placedAt + Math.round(rnd(evSeed*7)*(Date.now()-placedAt)),
+                direction:'remove', quantity: 1+Math.floor(rnd(evSeed*13)*5),
+                reasonCode:'mortality', notes:'', source:'Field count',
+              });
+            }
+            popEvents.sort((a,b) => a.ts-b.ts);
+            const population = { opening: expected, placedAt, events: popEvents, lastAccountedCount: 0, lastAccountedAt: Date.now() - Math.round(rnd(cageSeed*67)*5*3600*1000) };
+            const ledgerNow = computeLedgerDerived(population);
+            population.lastAccountedCount = ledgerNow.expected + naturalDrift;
+            cages.push({
+              id: penId, fullId: 'PEN-'+penId,
+              zoneId: zid, houseId: hd.id,
+              x: zx+pad+c*(cageW+cgap), y: zoneY+pad+r*(cageH+cgap), w: cageW, h: cageH,
+              population,
+              expectedPop: ledgerNow.expected, observedPop: population.lastAccountedCount,
+              variance: naturalDrift, envStatus:'normal', activityStatus:'baseline',
+              psi: { widthM, lengthM, realCols, realRows, realCount, dispCols, dispRows, seed: cageSeed },
+            });
+          }
+        }
+        const baseTemp = 26.5 + rnd(zoneSeed*11)*1.8;
+        const baseHum = 60 + rnd(zoneSeed*13)*8;
+        const baseCo2 = 900 + rnd(zoneSeed*17)*220;
+        const baseAmm = 5 + rnd(zoneSeed*19)*4;
+        const history = {temp:[], humidity:[], co2:[], ammonia:[], activity:[]};
+        for(let p=0;p<24;p++){
+          history.temp.push(round1(baseTemp + Math.sin(p/4+zoneSeed)*0.5 + (rnd(zoneSeed*7+p)-0.5)*0.4));
+          history.humidity.push(Math.round(baseHum + Math.sin(p/5+zoneSeed)*2 + (rnd(zoneSeed*23+p)-0.5)*3));
+          history.co2.push(Math.round(baseCo2 + Math.sin(p/6+zoneSeed)*40 + (rnd(zoneSeed*29+p)-0.5)*60));
+          history.ammonia.push(round1(baseAmm + (rnd(zoneSeed*31+p)-0.5)*1.2));
+          history.activity.push(Math.round(96 + Math.sin(p/7+zoneSeed)*3 + (rnd(zoneSeed*37+p)-0.5)*4));
+        }
+        const sensorId = 'SC-LS-' + (1000 + zoneSeed*11);
+        sensors.push({
+          id: sensorId, zoneId: zid, penId: null,
+          lat: (6.5244 + zoneY*0.00003).toFixed(5), lon: (3.3792 + (zx+zoneW-8)*0.00003).toFixed(5),
+          status: 'online', freshness: 'live', intermittent: false,
+          lastReadingAt: Date.now(), battery: Math.round(60 + rnd(zoneSeed*43)*40),
+          measurementTypes: ['temperature','humidity','co2','ammonia','activity'],
+        });
+        house.zones.push({
+          id: zid, fullId:'ZONE-'+zid, name:'Zone '+zid, houseId: hd.id, houseName: hd.name,
+          x: zx, y: zoneY, w: zoneW, h: zoneH,
+          sensorId: sensorId,
+          envStatus:'normal', activityStatus:'baseline',
+          temp: history.temp[23], humidity: history.humidity[23], co2: history.co2[23], ammonia: history.ammonia[23],
+          activityIndex: history.activity[23],
+          baseline: {temp: history.temp[23], humidity: history.humidity[23], co2: history.co2[23], ammonia: history.ammonia[23], activity: history.activity[23]},
+          history, cages,
+        });
+      }
+      houses.push(house);
+    });
+    return { houses, sensors, farm: { id:'FARM-001', name:'Farm Alpha', state:'Ogun', country:'Nigeria', region:'South West' } };
+  },
+
+  findSensorForZone(data, z){ return data.sensors.find(s => s.id === z.sensorId); },
+
+  resetZone(data, z){
+    z.envStatus='normal'; z.activityStatus='baseline';
+    const sensor = this.findSensorForZone(data, z);
+    if(sensor){ sensor.status = 'online'; sensor.freshness = 'live'; sensor.intermittent = false; sensor.lastReadingAt = Date.now(); }
+    z.temp=z.baseline.temp; z.humidity=z.baseline.humidity; z.co2=z.baseline.co2; z.ammonia=z.baseline.ammonia; z.activityIndex=z.baseline.activity;
+    z.cages.forEach(c => { c.envStatus='normal'; c.activityStatus='baseline'; c.variance = c.observedPop - c.expectedPop; });
+  },
+
+  applyScenario(data, scenario, targetZoneId){
+    const z = data.houses.flatMap(h => h.zones).find(zz => zz.id === targetZoneId);
+    if(!z) return { alert:null, zone:null, house:null };
+    this.resetZone(data, z);
+    const house = data.houses.find(h => h.id === z.houseId);
+    const sensor = this.findSensorForZone(data, z);
+    let alert = null;
+    if(scenario === 'stress'){
+      z.temp = round1(z.baseline.temp + 5.5); z.humidity = z.baseline.humidity + 9; z.envStatus='elevated';
+      z.history.temp = z.history.temp.slice(1).concat(z.temp);
+      z.cages.forEach(c => c.envStatus='elevated');
+      alert = {title:'ENVIRONMENTAL STRESS', message:'Temperature and humidity have risen above configured range.', recommendation:'Inspect ventilation in ' + z.name + '.'};
+    } else if(scenario === 'activity'){
+      z.activityIndex = Math.round(z.baseline.activity*0.55); z.activityStatus='below';
+      z.history.activity = z.history.activity.slice(1).concat(z.activityIndex);
+      z.cages.forEach(c => c.activityStatus='below');
+      alert = {title:'ACTIVITY DEVIATION', message:'Observed activity has dropped well below the recent baseline.', recommendation:'Inspect livestock in ' + z.name + '.'};
+    } else if(scenario === 'population'){
+      z.cages.slice(0,2).forEach(c => {
+        const newCount = c.expectedPop - Math.round(c.expectedPop*(0.04+rnd(c.id.length*7)*0.04));
+        c.population.lastAccountedCount = newCount; c.population.lastAccountedAt = Date.now();
+        c.observedPop = newCount; c.variance = newCount - c.expectedPop;
+      });
+      alert = {title:'POPULATION VARIANCE', message:'Observed population is below expected count in ' + z.cages.slice(0,2).map(c=>c.id).join(', ') + '.', recommendation:'Verify population in ' + z.name + '.'};
+    } else if(scenario === 'offline'){
+      if(sensor){ sensor.status = 'offline'; sensor.freshness = 'offline'; } // lastReadingAt intentionally frozen at last known reading time
+      z.envStatus='unknown';
+      const psiTotal = z.cages.reduce((s,cc) => s + cc.psi.realCount, 0);
+      alert = {title:'SENSOR OFFLINE', message: z.sensorId + ' has stopped communicating. Monitoring coverage lost for ' + z.name + ' — ' + z.cages.length + ' pens, ' + psiTotal.toLocaleString() + ' PSI points.', recommendation:'Dispatch technician to check ' + z.sensorId + '.'};
+    } else if(scenario === 'stale'){
+      if(sensor){ sensor.freshness = 'stale'; sensor.lastReadingAt = Date.now() - 2*60*60*1000; }
+      alert = {title:'SENSOR DATA STALE', message: z.sensorId + ' has not reported a fresh measurement in over 2 hours. Readings for ' + z.name + ' may not reflect current conditions.', recommendation:'Check connectivity for ' + z.sensorId + '.'};
+    } else if(scenario === 'invalid'){
+      if(sensor){ sensor.freshness = 'invalid'; sensor.lastReadingAt = Date.now(); }
+      alert = {title:'INVALID SENSOR READING', message: z.sensorId + ' returned a measurement that failed data-quality validation in ' + z.name + '.', recommendation:'Inspect ' + z.sensorId + ' for a hardware fault.'};
+    } else if(scenario === 'intermittent'){
+      if(sensor){ sensor.intermittent = true; sensor.freshness = 'stale'; sensor.lastReadingAt = Date.now() - 15*60*1000; }
+      alert = {title:'INTERMITTENT CONNECTIVITY', message: z.sensorId + ' is connecting and dropping intermittently in ' + z.name + '. Recent readings may be incomplete.', recommendation:'Check power/network stability for ' + z.sensorId + '.'};
+    } else if(scenario === 'multi'){
+      z.temp = round1(z.baseline.temp + 6); z.humidity = z.baseline.humidity + 10; z.envStatus='critical';
+      z.activityIndex = Math.round(z.baseline.activity*0.5); z.activityStatus='critical';
+      z.history.temp = z.history.temp.slice(1).concat(z.temp);
+      z.history.activity = z.history.activity.slice(1).concat(z.activityIndex);
+      z.cages.forEach(c => { c.envStatus='critical'; c.activityStatus='critical'; });
+      z.cages.slice(0,2).forEach(c => { c.observedPop = c.expectedPop - Math.round(c.expectedPop*0.05); c.variance = c.observedPop - c.expectedPop; });
+      alert = {title:'ATTENTION REQUIRED', message:'Temperature and humidity are elevated while activity has fallen sharply in ' + z.name + '.', recommendation:'Inspect ' + z.name + ' — ventilation and livestock condition.'};
+    }
+    z.cages.forEach(c => { c.variance = c.observedPop - c.expectedPop; });
+    return { alert, zone: z, house };
+  },
+};
+
+class Component extends DCLogic {
+  state = {
+    theme: (this.props.initialTheme) || 'light',
+    screen: (this.props.initialScreen) || 'overview',
+    selectedZoneId: null,
+    selectedCageId: null,
+    mapLayer: 'population',
+    simOpen: false,
+    simScenario: 'normal',
+    simTargetZone: 'B2',
+    simSpeed: 1,
+    penLayer: 'grid',
+    selectedEnvSensorId: null,
+    alerts: [],
+    data: this.generateData(),
+    popPanelOpen: false,
+    popPanelMode: 'event',
+    popDirection: 'remove',
+    popReasonCode: 'mortality',
+    popQuantity: '',
+    popNotes: '',
+    popCountValue: '',
+    staff: DEMO_STAFF.map((s,i) => ({ staffId:'STAFF-'+(i+1), name:s.name, role:s.role, active:true, farmIds:['FARM-001'] })),
+    tasks: [],
+    taskPanelOpen: false,
+    taskPanelSource: null,
+    taskTitle: '', taskDescription: '', taskAssigneeId: '', taskDueAt: '',
+    taskFilterStatus: 'all', taskFilterDecision: 'all', taskFilterAssignee: 'all',
+    completingTaskId: null, completionOutcome: '',
+    observations: [],
+    obsPanelTaskId: null, obsCategory: 'general', obsNotes: '', obsCapturedBy: '',
+    // Phase 5 — Economic Intelligence Foundation
+    costEntries: [], revenueEntries: [], cycles: [],
+    econPanelOpen: false, econPanelType: 'cost', econCategory: 'feed', econAmount: '', econDate: '', econDescription: '',
+    econScope: 'farm', econHouseId: '', econZoneId: '', econPenId: '', econCycleId: '',
+    econProduct: '', econQuantity: '', econUnit: '',
+  };
+
+  generateData(){ return SimulationProvider.generateData(); }
+
+  getAllZones(){ return this.state.data.houses.flatMap(h => h.zones); }
+  getAllCages(){ return this.getAllZones().flatMap(z => z.cages); }
+  findZone(id){ return this.getAllZones().find(z => z.id === id); }
+  findCage(id){ return this.getAllCages().find(c => c.id === id); }
+  findHouseOf(zone){ return this.state.data.houses.find(h => h.id === zone.houseId); }
+  findSensor(id){ return this.state.data.sensors.find(s => s.id === id); }
+  findSensorForZone(z){ return this.findSensor(z.sensorId); }
+
+  cageAttention(c){ return this.cageAttentionInfo(c).status; }
+  cageAttentionInfo(c){
+    const pct = Math.abs(c.variance)/c.expectedPop;
+    if(c.envStatus==='critical' || c.activityStatus==='critical') return {status:'investigate', reason:'Environmental or activity reading in critical range (simulated)', kind:'environment'};
+    if(pct>=0.05) return {status:'investigate', reason:this.populationVarianceReason(c), kind:'environment'};
+    if(c.envStatus==='elevated' || c.activityStatus==='below') return {status:'attention', reason:'Environmental or activity reading elevated (simulated)', kind:'environment'};
+    if(pct>=0.02) return {status:'attention', reason:this.populationVarianceReason(c), kind:'environment'};
+    return {status:'normal', reason:'Nominal', kind:'normal'};
+  }
+  populationVarianceReason(c){
+    const unaccounted = c.expectedPop - c.observedPop;
+    if(unaccounted > 0) return unaccounted + ' unaccounted for, ' + ((unaccounted/c.expectedPop)*100).toFixed(1) + '% of expected count';
+    return Math.abs(unaccounted) + ' more than expected; recount recommended';
+  }
+  recomputeCagePopulation(c){
+    const d = computeLedgerDerived(c.population);
+    c.expectedPop = d.expected; c.observedPop = c.population.lastAccountedCount; c.variance = c.observedPop - c.expectedPop;
+  }
+  zoneAttention(z){ return this.zoneAttentionInfo(z).status; }
+  zoneAttentionInfo(z){
+    const sensor = this.findSensorForZone(z);
+    if(sensor && sensor.status==='offline') return {status:'offline', reason:'Sensor ' + sensor.id + ' offline — no connectivity', kind:'data'};
+    if(sensor && sensor.freshness==='invalid') return {status:'attention', reason:'Sensor ' + sensor.id + ' reporting an invalid measurement', kind:'data'};
+    if(sensor && sensor.freshness==='stale') return {status:'attention', reason:'Sensor ' + sensor.id + ' data is stale' + (sensor.intermittent ? ' — intermittent connectivity' : ''), kind:'data'};
+    const infos = z.cages.map(c => this.cageAttentionInfo(c));
+    const worst = infos.find(i => i.status==='investigate') || infos.find(i => i.status==='attention');
+    if(worst) return worst;
+    return {status:'normal', reason:'Nominal', kind:'normal'};
+  }
+
+  applyScenario = () => {
+    const { simScenario, simTargetZone, data } = this.state;
+    const result = SimulationProvider.applyScenario(data, simScenario, simTargetZone);
+    if(!result.zone) return;
+    const alerts = this.state.alerts.slice();
+    if(result.alert){
+      alerts.unshift({
+        id: 'AL-' + Date.now(), title: result.alert.title, message: result.alert.message, recommendation: result.alert.recommendation,
+        zoneId: result.zone.id, zoneName: result.zone.name, houseName: result.house.name, ts: Date.now(), status:'OPEN',
+      });
+    }
+    this.setState({ data: Object.assign({}, data), alerts: alerts.slice(0,6), simOpen:false, selectedZoneId: result.zone.id, selectedCageId: null, screen:'map' });
+  };
+
+  resetSim = () => {
+    this.setState({ data: SimulationProvider.generateData(), alerts: [], simScenario:'normal' });
+  };
+
+  keyActivate(fn){ return (e) => { if(e.key==='Enter' || e.key===' '){ e.preventDefault(); fn(); } }; }
+  selectEnvSensor = (id) => this.setState({ selectedEnvSensorId: id });
+  closeEnvDetail = () => this.setState({ selectedEnvSensorId: null });
+
+  worstInfo(infos){
+    return infos.find(i => i.status==='offline') || infos.find(i => i.status==='investigate') || infos.find(i => i.status==='attention') || infos[0];
+  }
+  houseAttentionInfo(h){
+    const infos = h.zones.map(z => this.zoneAttentionInfo(z));
+    return this.worstInfo(infos) || {status:'normal', reason:'Nominal', kind:'normal'};
+  }
+  // --- Decision vocabulary layer: NORMAL / WATCH / PREVENT / RESPOND / DATA ISSUE ---
+  // Layered on top of the existing {status, reason, kind} — never a competing status system.
+  // kind:'data' always maps to DATA ISSUE regardless of status; 'investigate' maps to RESPOND;
+  // 'attention' splits into WATCH/PREVENT by the same severity signals already computed
+  // (environmental/activity elevation, or population variance magnitude).
+  mapAttentionToDecision(info, cage){
+    if(info.kind === 'data') return { key:'DATA_ISSUE', label:'DATA ISSUE', reason: info.reason };
+    if(info.status === 'normal') return { key:'NORMAL', label:'NORMAL', reason: info.reason };
+    if(info.status === 'investigate') return { key:'RESPOND', label:'RESPOND', reason: info.reason };
+    // status === 'attention', kind === 'environment' — decide WATCH vs PREVENT from the same cage signals.
+    // PREVENT_SPLIT_PCT is a SIMULATION HEURISTIC (matches the Phase 3 Open Decision #1 recommendation),
+    // not a validated livestock/production threshold — revisit when real domain thresholds exist.
+    const pct = cage.expectedPop ? Math.abs(cage.variance)/cage.expectedPop : 0;
+    const elevated = cage.envStatus==='elevated' || cage.activityStatus==='below';
+    const key = (elevated || pct >= PREVENT_SPLIT_PCT) ? 'PREVENT' : 'WATCH';
+    return { key, label:key, reason: info.reason };
+  }
+  cageDecision(c){ return this.mapAttentionToDecision(this.cageAttentionInfo(c), c); }
+  decisionKeyToStatus(key){ return key==='RESPOND' ? 'investigate' : key==='DATA_ISSUE' ? 'offline' : (key==='WATCH'||key==='PREVENT') ? 'attention' : 'normal'; }  zoneDecision(z){
+    const sensor = this.findSensorForZone(z);
+    if(sensor && sensor.status==='offline') return { key:'DATA_ISSUE', label:'DATA ISSUE', reason:'Sensor ' + sensor.id + ' offline — no connectivity' };
+    if(sensor && sensor.freshness==='invalid') return { key:'DATA_ISSUE', label:'DATA ISSUE', reason:'Sensor ' + sensor.id + ' reporting an invalid measurement' };
+    if(sensor && sensor.freshness==='stale') return { key:'DATA_ISSUE', label:'DATA ISSUE', reason:'Sensor ' + sensor.id + ' data is stale' + (sensor.intermittent ? ' — intermittent connectivity' : '') };
+    const infos = z.cages.map(c => ({ c, info: this.cageAttentionInfo(c) }));
+    const worst = infos.find(x => x.info.status==='investigate') || infos.find(x => x.info.status==='attention');
+    if(!worst) return { key:'NORMAL', label:'NORMAL', reason:'Nominal' };
+    return this.mapAttentionToDecision(worst.info, worst.c);
+  }
+  farmEnvironmentRollup(T){
+    const infos = this.getAllZones().map(z => ({ z, info: this.zoneAttentionInfo(z) }));
+    const worst = infos.find(x => x.info.status==='offline') || infos.find(x => x.info.status==='investigate') || infos.find(x => x.info.status==='attention');
+    if(!worst) return { status:'normal', decisionLabel:'NORMAL', reasonLine: 'All zones nominal — sensors reporting live, readings within simulated range.' };
+    const decision = this.zoneDecision(worst.z);
+    return { status: worst.info.status, decisionLabel: decision.label, reasonLine: decision.reason + ' (' + worst.z.houseName + ' / ' + worst.z.name + ')' };
+  }
+  formatRelativeTime(ts){
+    if(!ts) return '—';
+    const diffMs = Date.now() - ts;
+    const mins = Math.round(diffMs / 60000);
+    if(mins < 1) return 'Just now';
+    if(mins < 60) return mins + 'm ago';
+    const hrs = Math.round(mins / 60);
+    return hrs + 'h ago';
+  }
+  formatAgeLabel(ts){
+    if(!ts) return '—';
+    const days = Math.max(0, Math.round((Date.now()-ts)/86400000));
+    return 'Placed ' + days + 'd ago';
+  }
+
+  toggleTheme = () => this.setState(s => ({ theme: s.theme==='light' ? 'dark' : 'light' }));
+  openSim = () => this.setState({ simOpen: true });
+  closeSim = () => this.setState({ simOpen: false });
+  goToMap = () => this.setState({ screen: 'map' });
+  goToOverview = () => this.setState({ screen: 'overview' });
+  closeContext = () => this.setState({ selectedZoneId: null });
+  onChangeTargetZone = (e) => this.setState({ simTargetZone: e.target.value });
+  setSelectRef = (el) => { this.selectEl = el; if(el) el.value = this.state.simTargetZone; };
+  setReasonSelectRef = (el) => { this.reasonSelectEl = el; if(el) el.value = this.state.popReasonCode; };
+  taskAssigneeRefs = {};
+  bindTaskAssigneeRef = (taskId, val) => (el) => { if(el){ this.taskAssigneeRefs[taskId] = el; el.value = val || ''; } };
+  componentDidUpdate(){
+    if(this.selectEl && this.selectEl.value !== this.state.simTargetZone) this.selectEl.value = this.state.simTargetZone;
+    if(this.reasonSelectEl && this.reasonSelectEl.value !== this.state.popReasonCode) this.reasonSelectEl.value = this.state.popReasonCode;
+    this.state.tasks.forEach(t => {
+      const el = this.taskAssigneeRefs[t.taskId];
+      if(el && el.value !== (t.assigneeId || '')) el.value = t.assigneeId || '';
+    });
+  }
+  openPopPanel = () => this.setState({ popPanelOpen:true, popPanelMode:'event', popDirection:'remove', popReasonCode:'mortality', popQuantity:'', popNotes:'', popCountValue:'' });
+  closePopPanel = () => this.setState({ popPanelOpen:false });
+  setPopMode = (m) => this.setState({ popPanelMode:m });
+  setPopDirection = (d) => {
+    const opts = POPULATION_REASON_CODES.filter(r => r.direction===d);
+    this.setState({ popDirection:d, popReasonCode: opts[0].key });
+  };
+  onChangePopReason = (e) => this.setState({ popReasonCode: e.target.value });
+  onChangePopQuantity = (e) => this.setState({ popQuantity: e.target.value });
+  onChangePopNotes = (e) => this.setState({ popNotes: e.target.value });
+  onChangePopCount = (e) => this.setState({ popCountValue: e.target.value });
+  submitPopEvent = () => {
+    const qty = parseInt(this.state.popQuantity, 10);
+    const c = this.findCage(this.state.selectedCageId);
+    if(!c || !qty || qty <= 0) return;
+    c.population.events = c.population.events.concat([{
+      id: 'PE-'+Date.now(), ts: Date.now(), direction: this.state.popDirection, quantity: qty,
+      reasonCode: this.state.popReasonCode, notes: this.state.popNotes, source: 'Manager entry',
+    }]);
+    this.recomputeCagePopulation(c);
+    this.setState({ data: Object.assign({}, this.state.data), popPanelOpen:false, popQuantity:'', popNotes:'' });
+  };
+  submitPopCount = () => {
+    const qty = parseInt(this.state.popCountValue, 10);
+    const c = this.findCage(this.state.selectedCageId);
+    if(!c || isNaN(qty) || qty < 0) return;
+    c.population.lastAccountedCount = qty; c.population.lastAccountedAt = Date.now();
+    this.recomputeCagePopulation(c);
+    this.setState({ data: Object.assign({}, this.state.data), popPanelOpen:false, popCountValue:'' });
+  };
+
+  // --- Phase 4: Staff + Task foundation ---
+  openCreateTaskFromCage = (c) => {
+    const decision = this.cageDecision(c);
+    const prefix = TASK_ACTION_PREFIX[decision.key] || 'Inspect';
+    this.setState({
+      taskPanelOpen:true,
+      taskPanelSource:{ kind:'cage', cage:c, decision },
+      taskTitle: prefix + ' — ' + c.fullId, taskDescription:'', taskAssigneeId:'', taskDueAt:'',
+    });
+  };
+  openCreateTaskFromZone = (z) => {
+    const decision = this.zoneDecision(z);
+    const prefix = TASK_ACTION_PREFIX[decision.key] || 'Inspect';
+    this.setState({
+      taskPanelOpen:true,
+      taskPanelSource:{ kind:'zone', zone:z, decision },
+      taskTitle: prefix + ' — ' + z.name, taskDescription:'', taskAssigneeId:'', taskDueAt:'',
+    });
+  };
+  closeTaskPanel = () => this.setState({ taskPanelOpen:false, taskPanelSource:null });
+  onChangeTaskTitle = (e) => this.setState({ taskTitle: e.target.value });
+  onChangeTaskDescription = (e) => this.setState({ taskDescription: e.target.value });
+  onChangeTaskAssignee = (e) => this.setState({ taskAssigneeId: e.target.value });
+  onChangeTaskDue = (e) => this.setState({ taskDueAt: e.target.value });
+  submitCreateTask = () => {
+    const src = this.state.taskPanelSource;
+    if(!src || !this.state.taskTitle.trim()) return;
+    const farm = this.state.data.farm;
+    let houseId, zoneId, penId, sensorId, breadcrumb;
+    if(src.kind === 'cage'){
+      const c = src.cage; const z = this.findZone(c.zoneId); const house = this.findHouseOf(z);
+      houseId = house.id; zoneId = z.id; penId = c.id; sensorId = z.sensorId;
+      breadcrumb = farm.name + ' / ' + house.name + ' / ' + z.name + ' / ' + c.fullId;
+    } else {
+      const z = src.zone; const house = this.findHouseOf(z);
+      houseId = house.id; zoneId = z.id; penId = null; sensorId = z.sensorId;
+      breadcrumb = farm.name + ' / ' + house.name + ' / ' + z.name;
+    }
+    const dueAtTs = this.state.taskDueAt ? new Date(this.state.taskDueAt).getTime() : null;
+    const task = {
+      taskId: 'TASK-'+Date.now(), localId: 'local-'+Date.now(),
+      farmId: farm.id, houseId, zoneId, penId, sensorId,
+      origin: { type:'decision', decisionLevel: src.decision.key },
+      title: this.state.taskTitle.trim(), description: this.state.taskDescription.trim(),
+      decisionLevel: src.decision.key, decisionReason: src.decision.reason, breadcrumb,
+      assigneeId: this.state.taskAssigneeId || null,
+      createdBy: 'Manager', createdAt: Date.now(), dueAt: dueAtTs,
+      status: this.state.taskAssigneeId ? 'ASSIGNED' : 'OPEN',
+      completedAt: null, outcome: null,
+      syncStatus: 'local-only', updatedAt: Date.now(),
+    };
+    this.setState({ tasks: this.state.tasks.concat([task]), taskPanelOpen:false, taskPanelSource:null });
+  };
+  setTaskFilterStatus = (v) => this.setState({ taskFilterStatus: v });
+  setTaskFilterDecision = (v) => this.setState({ taskFilterDecision: v });
+  setTaskFilterAssignee = (v) => this.setState({ taskFilterAssignee: v });
+  assignTask = (taskId, staffId) => {
+    this.setState({ tasks: this.state.tasks.map(t => t.taskId===taskId
+      ? Object.assign({}, t, { assigneeId: staffId || null, status: (t.status==='OPEN' && staffId) ? 'ASSIGNED' : t.status, updatedAt: Date.now() })
+      : t) });
+  };
+  advanceTaskStatus = (taskId) => {
+    this.setState({ tasks: this.state.tasks.map(t => {
+      if(t.taskId !== taskId) return t;
+      const next = t.status==='OPEN' ? 'ASSIGNED' : t.status==='ASSIGNED' ? 'IN PROGRESS' : t.status;
+      return Object.assign({}, t, { status: next, updatedAt: Date.now() });
+    }) });
+  };
+  cancelTask = (taskId) => {
+    this.setState({ tasks: this.state.tasks.map(t => t.taskId===taskId ? Object.assign({}, t, { status:'CANCELLED', updatedAt: Date.now() }) : t) });
+  };
+  openCompleteTask = (taskId) => this.setState({ completingTaskId: taskId, completionOutcome:'' });
+  closeCompleteTask = () => this.setState({ completingTaskId: null, completionOutcome:'' });
+  onChangeCompletionOutcome = (e) => this.setState({ completionOutcome: e.target.value });
+  submitCompleteTask = () => {
+    const id = this.state.completingTaskId;
+    this.setState({
+      tasks: this.state.tasks.map(t => {
+        if(t.taskId !== id) return t;
+        // Phase 7: capture the live Decision state at completion — additive, never overwrites
+        // the origin snapshot captured at creation (t.decisionLevel/t.decisionReason).
+        const completionDecision = this.liveDecisionForTaskLocation(t);
+        return Object.assign({}, t, {
+          status:'COMPLETED', completedAt: Date.now(), outcome: this.state.completionOutcome.trim() || null, updatedAt: Date.now(),
+          decisionLevelAtCompletion: completionDecision ? completionDecision.key : null,
+          decisionReasonAtCompletion: completionDecision ? completionDecision.reason : null,
+        });
+      }),
+      completingTaskId: null, completionOutcome: '',
+    });
+  };
+  liveDecisionForTaskLocation(task){
+    if(task.penId){ const c = this.findCage(task.penId); if(c) return this.cageDecision(c); }
+    if(task.zoneId){ const z = this.findZone(task.zoneId); if(z) return this.zoneDecision(z); }
+    return null;
+  }
+
+  // --- Phase 5: Economic Intelligence Foundation ---
+  computePopulationDays(cage, startTs, endTs){
+    if(!cage || !endTs || endTs <= startTs) return null;
+    const pop = cage.population;
+    const events = pop.events.slice().sort((a,b) => a.ts-b.ts);
+    let level = pop.opening;
+    events.filter(e => e.ts <= startTs).forEach(e => { level += (e.direction==='add' ? e.quantity : -e.quantity); });
+    let cursor = startTs, days = 0;
+    events.filter(e => e.ts > startTs && e.ts < endTs).forEach(e => {
+      days += level * ((e.ts - cursor) / 86400000);
+      level += (e.direction==='add' ? e.quantity : -e.quantity);
+      cursor = e.ts;
+    });
+    days += level * ((endTs - cursor) / 86400000);
+    return Math.round(days);
+  }
+  startCycle = (cage) => {
+    const z = this.findZone(cage.zoneId); const house = this.findHouseOf(z);
+    const cycle = {
+      cycleId:'CYCLE-'+Date.now(), farmId: this.state.data.farm.id, houseId: house.id, zoneId: z.id, penId: cage.id,
+      startedAt: Date.now(), closedAt: null, status:'open',
+      openingPopulationAtStart: cage.population.lastAccountedCount,
+      closingPopulationAtClose: null,
+    };
+    this.setState({ cycles: this.state.cycles.concat([cycle]) });
+  };
+  closeCycle = (cycleId) => {
+    this.setState({ cycles: this.state.cycles.map(c => {
+      if(c.cycleId !== cycleId) return c;
+      const cage = this.findCage(c.penId);
+      return Object.assign({}, c, { status:'closed', closedAt: Date.now(), closingPopulationAtClose: cage ? cage.population.lastAccountedCount : null });
+    }) });
+  };
+  activeCycleForPen(penId){ return this.state.cycles.find(c => c.penId === penId && c.status === 'open') || null; }
+
+  openEconPanel = (type) => this.setState({ econPanelOpen:true, econPanelType:type, econCategory: type==='cost'?'feed':'livestock_sales', econAmount:'', econDate:'', econDescription:'', econScope:'farm', econHouseId:'', econZoneId:'', econPenId:'', econCycleId:'', econProduct:'', econQuantity:'', econUnit:'' });
+  closeEconPanel = () => this.setState({ econPanelOpen:false });
+  setEconScope = (s) => this.setState({ econScope:s, econHouseId:'', econZoneId:'', econPenId:'', econCycleId:'' });
+  onChangeEconCategory = (e) => this.setState({ econCategory: e.target.value });
+  onChangeEconAmount = (e) => this.setState({ econAmount: e.target.value });
+  onChangeEconDate = (e) => this.setState({ econDate: e.target.value });
+  onChangeEconDescription = (e) => this.setState({ econDescription: e.target.value });
+  onChangeEconHouse = (e) => this.setState({ econHouseId: e.target.value, econZoneId:'', econPenId:'' });
+  onChangeEconZone = (e) => this.setState({ econZoneId: e.target.value, econPenId:'' });
+  onChangeEconPen = (e) => this.setState({ econPenId: e.target.value, econCycleId:'' });
+  onChangeEconCycle = (e) => this.setState({ econCycleId: e.target.value });
+  onChangeEconProduct = (e) => this.setState({ econProduct: e.target.value });
+  onChangeEconQuantity = (e) => this.setState({ econQuantity: e.target.value });
+  onChangeEconUnit = (e) => this.setState({ econUnit: e.target.value });
+  submitEconEntry = () => {
+    const amount = parseFloat(this.state.econAmount);
+    if(!amount || amount <= 0 || !this.state.econDate) return;
+    const farm = this.state.data.farm;
+    const now = Date.now();
+    // Revenue Evidence Completion (Platform Architecture Reconciliation): quantity/unit/product are
+    // optional and revenue-only — preserve backward compatibility with existing/cost entries, which
+    // never carry them (undefined, not null, so old records and this shape are indistinguishable).
+    let quantity = null, unit = null, product = null;
+    if(this.state.econPanelType === 'revenue'){
+      const q = parseFloat(this.state.econQuantity);
+      quantity = (!isNaN(q) && q > 0) ? q : null; // invalid/blank stays null — never fabricated as 0
+      unit = this.state.econUnit.trim() || null;
+      product = this.state.econProduct.trim() || null;
+    }
+    const entry = {
+      id: (this.state.econPanelType==='cost'?'COST-':'REV-')+now, localId:'local-'+now,
+      farmId: farm.id,
+      houseId: this.state.econScope!=='farm' ? (this.state.econHouseId||null) : null,
+      zoneId: (this.state.econScope==='zone'||this.state.econScope==='pen') ? (this.state.econZoneId||null) : null,
+      penId: this.state.econScope==='pen' ? (this.state.econPenId||null) : null,
+      cycleId: this.state.econCycleId || null,
+      category: this.state.econCategory, amount, currency:'NGN', date: new Date(this.state.econDate).getTime(),
+      description: this.state.econDescription.trim(),
+      product, quantity, unit,
+      sourceType:'MANUAL', sourceSystem:'CrestLivestock (manual entry)', sourceRecordId:null,
+      capturedBy:'Manager', capturedAt: now, receivedAt: now, validationStatus:'unreviewed',
+      syncStatus:'local-only', createdAt: now, updatedAt: now,
+    };
+    if(this.state.econPanelType === 'cost') this.setState({ costEntries: this.state.costEntries.concat([entry]), econPanelOpen:false });
+    else this.setState({ revenueEntries: this.state.revenueEntries.concat([entry]), econPanelOpen:false });
+  };
+
+  // --- Phase 4: FieldObservation ---
+  openObservationPanel = (taskId) => {
+    const t = this.state.tasks.find(x => x.taskId === taskId);
+    this.setState({ obsPanelTaskId: taskId, obsCategory:'general', obsNotes:'', obsCapturedBy: (t && t.assigneeId) || '' });
+  };
+  closeObservationPanel = () => this.setState({ obsPanelTaskId: null });
+  onChangeObsCategory = (e) => this.setState({ obsCategory: e.target.value });
+  onChangeObsNotes = (e) => this.setState({ obsNotes: e.target.value });
+  onChangeObsCapturedBy = (e) => this.setState({ obsCapturedBy: e.target.value });
+  submitObservation = () => {
+    const t = this.state.tasks.find(x => x.taskId === this.state.obsPanelTaskId);
+    if(!t || !this.state.obsNotes.trim()) return;
+    const now = Date.now();
+    const observation = {
+      observationId: 'OBS-'+now, localId: 'local-'+now,
+      taskId: t.taskId, farmId: t.farmId, houseId: t.houseId, zoneId: t.zoneId, penId: t.penId,
+      category: this.state.obsCategory, notes: this.state.obsNotes.trim(),
+      observedBy: this.state.obsCapturedBy || null, observedAt: now,
+      // Provenance — this entry path is manual in-app capture; kept extensible for future sources
+      // (Spatial Crest Field App, external field apps, API/import, sensors) per the Phase 4
+      // interoperability architecture. Never conflated with Crest's own spatial IDs above.
+      sourceType: 'MANUAL', sourceSystem: 'CrestLivestock (manual entry)', sourceRecordId: null,
+      capturedBy: this.state.obsCapturedBy || null, capturedAt: now, receivedAt: now,
+      validationStatus: 'unreviewed',
+      syncStatus: 'local-only', updatedAt: now,
+    };
+    this.setState({ observations: this.state.observations.concat([observation]), obsPanelTaskId: null });
+  };
+  selectScenario = (key) => this.setState({ simScenario: key });
+  selectSpeed = (v) => this.setState({ simSpeed: v });
+  selectZone = (id) => this.setState({ selectedZoneId: id, selectedCageId: null, screen:'map' });
+  selectCage = (id) => {
+    const c = this.findCage(id);
+    this.setState({ selectedCageId: id, selectedZoneId: c ? c.zoneId : null, screen:'cage' });
+  };
+  toggleHouse = (id) => {
+    const data = Object.assign({}, this.state.data);
+    const h = data.houses.find(x => x.id===id);
+    h.expanded = !h.expanded;
+    this.setState({ data });
+  };
+  setLayer = (layer) => this.setState({ mapLayer: layer });
+  setPenLayer = (layer) => this.setState({ penLayer: layer });
+
+  heatFill(score, T){
+    if(score>=0.55) return T.redSoft;
+    if(score>=0.25) return T.amberSoft;
+    return T.surfaceAlt;
+  }
+
+  buildPenCells(c, layer, T){
+    const psi = c.psi;
+    const cols = psi.dispCols, rows = psi.dispRows;
+    const cellW = 160/cols, cellH = 104/rows;
+    const attention = this.cageAttention(c);
+    const clusters = [];
+    if(layer==='alerts' && attention !== 'normal'){
+      clusters.push({
+        x: 0.3+rnd(psi.seed*71)*0.4, y: 0.3+rnd(psi.seed*73)*0.4,
+        intensity: attention==='investigate' ? 0.85 : 0.5,
+        radius: attention==='investigate' ? 0.3 : 0.22,
+      });
+      if(attention==='investigate' && rnd(psi.seed*79)>0.5){
+        clusters.push({ x: 0.15+rnd(psi.seed*83)*0.3, y: 0.55+rnd(psi.seed*89)*0.3, intensity:0.55, radius:0.18 });
+      }
+    }
+    let uniformFill = null;
+    if(layer==='population' || layer==='environment' || layer==='activity'){
+      let status = 'normal';
+      if(layer==='population'){ const pct = Math.abs(c.variance)/c.expectedPop; status = pct>=0.05?'investigate':pct>=0.02?'attention':'normal'; }
+      else if(layer==='environment') status = c.envStatus==='critical'?'investigate':c.envStatus==='elevated'?'attention':'normal';
+      else if(layer==='activity') status = c.activityStatus==='critical'?'investigate':c.activityStatus==='below'?'attention':'normal';
+      uniformFill = this.statusSoftHex(status, T);
+    }
+    const cells = [];
+    for(let r=0;r<rows;r++){
+      for(let ci=0;ci<cols;ci++){
+        let fill = T.surfaceAlt;
+        if(uniformFill) fill = uniformFill;
+        else if(layer==='sensors') fill = (r<2 && ci<2) ? T.accentSoft : T.surfaceAlt;
+        else if(layer==='alerts'){
+          const nx = (ci+0.5)/cols, ny = (r+0.5)/rows;
+          let score = 0.02 + rnd(psi.seed*97+r*cols+ci)*0.04;
+          clusters.forEach(cl => {
+            const dx = nx-cl.x, dy = ny-cl.y, d = Math.sqrt(dx*dx+dy*dy);
+            score = Math.max(score, Math.max(0, cl.intensity*(1-d/cl.radius)));
+          });
+          fill = this.heatFill(Math.min(1,score), T);
+        }
+        cells.push({ x:(ci*cellW).toFixed(2), y:(r*cellH).toFixed(2), w:cellW.toFixed(2), h:cellH.toFixed(2), style:{fill, stroke:T.border, strokeWidth:0.25} });
+      }
+    }
+    return cells;
+  }
+
+  statusHex(status, T){
+    if(status==='investigate' || status==='critical') return T.red;
+    if(status==='attention' || status==='elevated') return T.amber;
+    if(status==='offline' || status==='unknown') return T.offline;
+    return T.green;
+  }
+  statusSoftHex(status, T){
+    if(status==='investigate' || status==='critical') return T.redSoft;
+    if(status==='attention' || status==='elevated') return T.amberSoft;
+    if(status==='offline' || status==='unknown') return T.offlineSoft;
+    return T.greenSoft;
+  }
+  freshnessLabelText(f){
+    if(f==='stale') return 'STALE';
+    if(f==='offline') return 'OFFLINE';
+    if(f==='invalid') return 'INVALID';
+    return 'LIVE';
+  }
+  freshnessHex(f, T){
+    if(f==='stale') return T.amber;
+    if(f==='offline') return T.offline;
+    if(f==='invalid') return T.red;
+    return T.green;
+  }
+  freshnessSoftHex(f, T){
+    if(f==='stale') return T.amberSoft;
+    if(f==='offline') return T.offlineSoft;
+    if(f==='invalid') return T.redSoft;
+    return T.greenSoft;
+  }
+  statusLabelText(status){
+    if(status==='investigate') return 'INVESTIGATE';
+    if(status==='critical') return 'CRITICAL';
+    if(status==='attention' || status==='elevated') return 'ATTENTION';
+    if(status==='offline') return 'OFFLINE';
+    if(status==='unknown') return 'COVERAGE LOST';
+    return 'NORMAL';
+  }
+
+  cageFillForLayer(c, layer, T){
+    let status = 'normal';
+    if(layer==='population') { const pct = Math.abs(c.variance)/c.expectedPop; status = pct>=0.05?'investigate':pct>=0.02?'attention':'normal'; }
+    else if(layer==='environment') status = c.envStatus==='critical'?'investigate':c.envStatus==='elevated'?'attention':'normal';
+    else if(layer==='activity') status = c.activityStatus==='critical'?'investigate':c.activityStatus==='below'?'attention':'normal';
+    else if(layer==='alerts') { status = this.cageAttention(c); if(status==='normal') return T.surfaceAlt; }
+    else if(layer==='sensors') return T.surfaceAlt;
+    return this.statusHex(status, T);
+  }
+
+  buildLedgerView(c, T){
+    return this._buildLedgerViewImpl(c, T);
+  }
+  buildCycleView(c, T){
+    const active = this.activeCycleForPen(c.id);
+    const closedCycles = this.state.cycles.filter(cy => cy.penId===c.id && cy.status==='closed');
+    return {
+      hasActive: !!active, noActive: !active,
+      activeStartedLabel: active ? ('Started ' + this.formatRelativeTime(active.startedAt)) : '',
+      onStartCycle: () => this.startCycle(c), onCloseCycle: active ? (() => this.closeCycle(active.cycleId)) : (() => {}),
+      closedCount: closedCycles.length,
+    };
+  }
+  _buildLedgerViewImpl(c, T){
+    const pop = c.population;
+    const d = computeLedgerDerived(pop);
+    let discrepancyLabel, discrepancyCaption, color;
+    if(d.unaccounted === 0){ discrepancyLabel='Fully accounted'; discrepancyCaption='Last count matches expected'; color=T.green; }
+    else if(d.unaccounted > 0){
+      discrepancyLabel = d.unaccounted + ' unaccounted for';
+      discrepancyCaption = 'Expected ' + d.expected + ', last count ' + pop.lastAccountedCount;
+      color = (d.unaccounted/d.expected) >= 0.02 ? T.red : T.amber;
+    } else {
+      discrepancyLabel = Math.abs(d.unaccounted) + ' surplus';
+      discrepancyCaption = 'Last count exceeds expected; recount recommended';
+      color = T.amber;
+    }
+    const recentEvents = pop.events.slice().sort((a,b) => b.ts-a.ts).slice(0,5).map(ev => ({
+      dirSymbol: ev.direction==='add' ? '+' : '−', quantity: ev.quantity,
+      dirStyle: {fontFamily:MONO, fontWeight:700, minWidth:'34px', color: ev.direction==='add' ? T.green : T.red},
+      reasonLabel: REASON_LABEL_MAP[ev.reasonCode] || ev.reasonCode,
+      timeLabel: this.formatRelativeTime(ev.ts),
+    }));
+    return {
+      opening: pop.opening, placedLabel: this.formatAgeLabel(pop.placedAt),
+      additionsLabel: '+' + d.additions, additionsCount: d.additionsCount,
+      removalsLabel: '−' + d.removals, removalsCount: d.removalsCount,
+      expected: d.expected, observed: pop.lastAccountedCount, observedAgo: this.formatRelativeTime(pop.lastAccountedAt),
+      discrepancyLabel, discrepancyCaption, discrepancyValueStyle:{fontSize:'16px', fontWeight:700, marginTop:'3px', color},
+      hasEvents: recentEvents.length>0, noEvents: recentEvents.length===0, recentEvents,
+    };
+  }
+
+  toPoints(arr){
+    const min = Math.min(...arr), max = Math.max(...arr);
+    const range = (max-min) || 1;
+    return arr.map((v,i) => {
+      const x = (i/(arr.length-1))*100;
+      const y = 30 - ((v-min)/range)*26 - 1;
+      return x.toFixed(1)+','+y.toFixed(1);
+    }).join(' ');
+  }
+
+  renderVals(){
+    const theme = this.state.theme;
+    const T = theme==='dark' ? DARK : LIGHT;
+    const screen = this.state.screen;
+
+    const S = {
+      shell:{display:'flex', height:'100vh', width:'100%', background:T.bg, fontFamily:FONT, color:T.textPrimary, overflow:'hidden'},
+      sidebar:{width:'232px', flexShrink:0, background:T.sidebarBg, borderRight:'1px solid '+T.border, display:'flex', flexDirection:'column', padding:'20px 14px'},
+      brandBlock:{display:'flex', alignItems:'center', gap:'10px', padding:'0 6px 20px 6px', borderBottom:'1px solid '+T.border, marginBottom:'14px'},
+      brandMark:{width:'34px', height:'34px', borderRadius:'8px', background:T.accent, color:'#fff', display:'flex', alignItems:'center', justifyContent:'center', fontWeight:700, fontSize:'13px', letterSpacing:'0.02em'},
+      brandName:{fontSize:'15px', fontWeight:700, letterSpacing:'-0.01em'},
+      brandTag:{fontSize:'9.5px', color:T.textFaint, letterSpacing:'0.09em', fontFamily:MONO, marginTop:'2px'},
+      navList:{display:'flex', flexDirection:'column', gap:'2px', flex:1, overflowY:'auto'},
+      navLabel:{flex:1},
+      navBadge:{fontSize:'9px', fontFamily:MONO, color:T.textFaint, background:T.surfaceAlt, padding:'2px 6px', borderRadius:'4px', letterSpacing:'0.03em'},
+      sidebarFooter:{borderTop:'1px solid '+T.border, paddingTop:'14px', display:'flex', flexDirection:'column', gap:'12px'},
+      farmSelector:{background:T.surfaceAlt, borderRadius:'8px', padding:'8px 10px', cursor:'pointer', border:'none', width:'100%', textAlign:'left', appearance:'none', fontFamily:FONT, display:'block'},
+      farmSelectorLabel:{fontSize:'9px', color:T.textFaint, letterSpacing:'0.08em', fontFamily:MONO},
+      farmSelectorName:{fontSize:'13px', fontWeight:600, marginTop:'2px'},
+      themeToggleRow:{display:'flex', alignItems:'center', justifyContent:'space-between', padding:'2px 6px', cursor:'pointer', border:'none', background:'transparent', width:'100%', appearance:'none', fontFamily:FONT},
+      themeLabel:{fontSize:'12px', color:T.textSecondary},
+      themeSwitchTrack:{width:'34px', height:'18px', borderRadius:'999px', background: theme==='dark'?T.accent:T.border, position:'relative', transition:'background 0.15s'},
+      themeSwitchThumb:{width:'14px', height:'14px', borderRadius:'999px', background:'#fff', position:'absolute', top:'2px', left: theme==='dark'?'18px':'2px', transition:'left 0.15s', boxShadow:'0 1px 2px rgba(0,0,0,0.25)'},
+      userRow:{display:'flex', alignItems:'center', gap:'9px', padding:'2px 6px'},
+      userAvatar:{width:'28px', height:'28px', borderRadius:'999px', background:T.surfaceAlt, color:T.textSecondary, display:'flex', alignItems:'center', justifyContent:'center', fontSize:'11px', fontWeight:600},
+      userName:{fontSize:'12.5px', fontWeight:600},
+      userRole:{fontSize:'10.5px', color:T.textFaint},
+      footerAttribution:{fontSize:'10px', color:T.textFaint, textAlign:'center', paddingTop:'4px'},
+
+      mainCol:{flex:1, display:'flex', flexDirection:'column', minWidth:0, position:'relative'},
+      topBar:{height:'58px', flexShrink:0, borderBottom:'1px solid '+T.border, display:'flex', alignItems:'center', justifyContent:'space-between', padding:'0 24px', background:T.bg},
+      topBarLeft:{display:'flex', alignItems:'center', gap:'10px'},
+      topBarTitle:{fontSize:'16px', fontWeight:700},
+      demoPill:{fontSize:'9.5px', fontFamily:MONO, letterSpacing:'0.06em', color:T.accent, background:T.accentSoft, padding:'3px 8px', borderRadius:'999px'},
+      topBarRight:{display:'flex', alignItems:'center', gap:'10px'},
+      searchInput:{width:'220px', fontSize:'12.5px', fontFamily:FONT, padding:'7px 10px', borderRadius:'7px', border:'1px solid '+T.border, background:T.surface, color:T.textPrimary, outline:'none'},
+      simButton:{fontSize:'12.5px', fontWeight:600, padding:'7px 14px', borderRadius:'7px', border:'1px solid '+T.border, background:T.surface, cursor:'pointer', appearance:'none', fontFamily:FONT},
+      statusChip:{display:'flex', alignItems:'center', gap:'6px', fontSize:'11px', fontFamily:MONO, letterSpacing:'0.03em', color:T.textSecondary},
+      statusDotGreen:{width:'6px', height:'6px', borderRadius:'999px', background:T.green, display:'inline-block'},
+
+      content:{flex:1, overflowY:'auto', padding:'26px 28px'},
+
+      overviewHeader:{marginBottom:'20px'},
+      farmName:{fontSize:'24px', fontWeight:700, letterSpacing:'-0.01em'},
+      farmSub:{fontSize:'13px', color:T.textSecondary, marginTop:'4px'},
+      metricGrid:{display:'grid', gridTemplateColumns:'repeat(4, 1fr)', gap:'14px', marginBottom:'20px'},
+      metricCard:{background:T.surface, border:'1px solid '+T.border, borderRadius:'10px', padding:'16px 18px'},
+      metricLabel:{fontSize:'10.5px', color:T.textFaint, fontFamily:MONO, letterSpacing:'0.06em'},
+      metricSub:{fontSize:'11.5px', color:T.textSecondary, marginTop:'4px'},
+      overviewBody:{display:'grid', gridTemplateColumns:'minmax(420px,1fr) 320px', gap:'16px', alignItems:'start', overflowX:'auto'},
+      mapCard:{background:T.surface, border:'1px solid '+T.border, borderRadius:'10px', padding:'18px'},
+      mapCardHeader:{display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:'10px'},
+      mapCardTitle:{fontSize:'13.5px', fontWeight:700},
+      mapCardLink:{fontSize:'12px', color:T.accent, cursor:'pointer', fontWeight:600, border:'none', background:'transparent', padding:0, appearance:'none', fontFamily:FONT},
+      mapSvg:{width:'100%', height:'420px', display:'block'},
+      farmBoundary:{fill:'none', stroke:T.border, strokeWidth:1.5, strokeDasharray:'4 3'},
+      yardBox:{fill:'none', stroke:T.border, strokeWidth:1, strokeDasharray:'3 3'},
+      yardLabel:{fontSize:'10px', fontFamily:MONO, fill:T.textFaint, textAnchor:'middle'},
+      legendRow:{display:'flex', alignItems:'center', gap:'16px', marginTop:'12px', flexWrap:'wrap'},
+      legendSpacer:{flex:1},
+      legendItem:{display:'flex', alignItems:'center', gap:'6px', fontSize:'11.5px', color:T.textSecondary},
+      coordHint:{fontSize:'11px', fontFamily:MONO, color:T.textFaint},
+
+      attentionCard:{background:T.surface, border:'1px solid '+T.border, borderRadius:'10px', padding:'16px 16px 8px 16px'},
+      attentionHeader:{fontSize:'13.5px', fontWeight:700, marginBottom:'10px'},
+      alertRow:{display:'flex', alignItems:'flex-start', gap:'9px', padding:'9px 4px', borderBottom:'1px solid '+T.border, cursor:'pointer'},
+      alertRowBody:{flex:1},
+      alertTitle:{fontSize:'12.5px', fontWeight:600},
+      alertMeta:{fontSize:'11px', color:T.textFaint, marginTop:'2px', fontFamily:MONO},
+      emptyState:{fontSize:'12.5px', color:T.textFaint, padding:'20px 4px', textAlign:'center'},
+      insufficientBox:{fontSize:'12px', color:T.textSecondary, padding:'14px 16px', textAlign:'left', background:T.surfaceAlt, borderRadius:'8px', border:'1px dashed '+T.border, lineHeight:1.5},
+      evidenceTagFact:{display:'inline-block', fontSize:'9px', fontFamily:MONO, fontWeight:700, letterSpacing:'0.04em', color:T.textSecondary, background:T.surfaceAlt, border:'1px solid '+T.border, borderRadius:'4px', padding:'1px 5px', marginLeft:'6px', verticalAlign:'middle'},
+      evidenceTagCalc:{display:'inline-block', fontSize:'9px', fontFamily:MONO, fontWeight:700, letterSpacing:'0.04em', color:T.accent, background:T.accentSoft, border:'1px solid '+T.accent, borderRadius:'4px', padding:'1px 5px', marginLeft:'6px', verticalAlign:'middle'},
+      contentPad:{padding:'4px 4px 24px'},
+
+      mapScreen:{display:'grid', gridTemplateColumns:'minmax(180px,220px) minmax(320px,1fr)', gap:'16px', height:'100%', minHeight:0, position:'relative'},
+      hierarchyPanel:{background:T.surface, border:'1px solid '+T.border, borderRadius:'10px', padding:'14px', overflowY:'auto'},
+      hierarchyHeader:{fontSize:'11px', fontFamily:MONO, color:T.textFaint, letterSpacing:'0.06em', marginBottom:'10px', paddingLeft:'2px'},
+      hierarchyHouseName:{flex:1, fontSize:'13px', fontWeight:600},
+      hierarchyZoneMeta:{fontSize:'10.5px', color:T.textFaint, fontFamily:MONO},
+      mapMain:{display:'flex', flexDirection:'column', minWidth:'320px', minHeight:0},
+      layerBar:{display:'flex', gap:'6px', marginBottom:'10px', flexWrap:'wrap', rowGap:'6px'},
+      mapSvgLarge:{width:'100%', flex:1, minHeight:0, aspectRatio:'1200 / 680', display:'block', background:T.surface, border:'1px solid '+T.border, borderRadius:'10px'},
+
+      contextPanel:{background:T.surface, border:'1px solid '+T.border, borderRadius:'10px', padding:'16px', overflowY:'auto', position:'absolute', top:0, right:0, bottom:0, width:'280px', maxWidth:'86vw', boxShadow:'0 4px 24px rgba(0,0,0,0.16)', zIndex:5},
+      contextPanelHeader:{display:'flex', alignItems:'flex-start', justifyContent:'space-between', marginBottom:'10px'},
+      contextTitle:{fontSize:'15px', fontWeight:700},
+      contextSub:{fontSize:'11.5px', color:T.textSecondary, marginTop:'2px'},
+      closeBtn:{cursor:'pointer', fontSize:'16px', color:T.textFaint, lineHeight:1, padding:'2px 4px', border:'none', background:'transparent', appearance:'none', fontFamily:FONT},
+      contextStatusRow:{display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:'6px'},
+      contextWhyLabel:{fontSize:'11.5px', color:T.textSecondary, lineHeight:1.4, marginBottom:'4px'},
+      technicalTag:{fontSize:'9.5px', color:T.textFaint, fontFamily:MONO, letterSpacing:'0.03em', marginBottom:'14px'},
+      contextMonoId:{fontSize:'11px', fontFamily:MONO, color:T.textFaint},
+      contextMetricsGrid:{display:'grid', gridTemplateColumns:'1fr 1fr', gap:'8px', marginBottom:'16px'},
+      contextMetric:{background:T.surfaceAlt, borderRadius:'8px', padding:'9px 11px'},
+      contextMetricLabel:{fontSize:'10px', color:T.textFaint, fontFamily:MONO},
+      contextMetricValue:{fontSize:'14px', fontWeight:700, marginTop:'2px'},
+      contextCagesLabel:{fontSize:'10.5px', color:T.textFaint, fontFamily:MONO, letterSpacing:'0.05em', marginBottom:'6px'},
+      contextCageList:{display:'flex', flexDirection:'column', gap:'2px'},
+
+      envScreen:{maxWidth:'1180px'},
+      envHeader:{display:'flex', alignItems:'flex-start', justifyContent:'space-between', marginBottom:'20px'},
+      envSensorGrid:{display:'grid', gridTemplateColumns:'repeat(auto-fill, minmax(240px, 1fr))', gap:'14px'},
+      envCardTop:{display:'flex', alignItems:'center', justifyContent:'space-between'},
+      envCardId:{fontSize:'13px', fontWeight:700, fontFamily:MONO},
+      envCardLoc:{fontSize:'10.5px', color:T.textFaint, fontFamily:MONO},
+      envCardReadings:{display:'grid', gridTemplateColumns:'repeat(4, 1fr)', gap:'6px', marginTop:'2px'},
+      envReading:{display:'flex', flexDirection:'column', gap:'2px'},
+      envReadingLabel:{fontSize:'9px', fontFamily:MONO, color:T.textFaint, letterSpacing:'0.05em'},
+      envReadingValue:{fontSize:'13px', fontWeight:600},
+      envDetailMetaGrid:{display:'grid', gridTemplateColumns:'1fr 1fr 1fr', gap:'8px', margin:'14px 0'},
+      envTrendList:{display:'grid', gridTemplateColumns:'1fr', gap:'10px'},
+
+      cageScreen:{maxWidth:'980px'},
+      cageBack:{fontSize:'12.5px', color:T.accent, cursor:'pointer', fontWeight:600, marginBottom:'16px', border:'none', background:'transparent', padding:0, appearance:'none', fontFamily:FONT, display:'block'},
+      cageHeader:{display:'flex', alignItems:'flex-start', justifyContent:'space-between', marginBottom:'20px'},
+      cageAttentionWrap:{display:'flex', flexDirection:'column', alignItems:'flex-end', gap:'6px'},
+      cageBreadcrumb:{fontSize:'11.5px', color:T.textFaint, fontFamily:MONO},
+      cageTitle:{fontSize:'23px', fontWeight:700, marginTop:'4px'},
+      cageCoords:{fontSize:'11.5px', color:T.textSecondary, fontFamily:MONO, marginTop:'4px'},
+      cageMetricGrid:{display:'grid', gridTemplateColumns:'repeat(4, 1fr)', gap:'14px', marginBottom:'18px'},
+      cageMetricCard:{background:T.surface, border:'1px solid '+T.border, borderRadius:'10px', padding:'15px 16px'},
+      cageMetricLabel:{fontSize:'10.5px', color:T.textFaint, fontFamily:MONO, letterSpacing:'0.05em', marginBottom:'6px'},
+      cageMetricBig:{fontSize:'22px', fontWeight:700},
+      cageMetricLine:{fontSize:'11px', color:T.textSecondary, marginTop:'6px'},
+      cageMetricMono:{fontSize:'15px', fontWeight:700, fontFamily:MONO},
+
+      pointCloudCard:{background:T.surface, border:'1px solid '+T.border, borderRadius:'10px', padding:'16px 18px', marginBottom:'20px'},
+      pointCloudHeader:{display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:'8px'},
+      pointCloudTitle:{fontSize:'13px', fontWeight:700},
+      plannedTag:{fontSize:'9.5px', fontFamily:MONO, letterSpacing:'0.05em', color:T.textSecondary, background:T.surfaceAlt, padding:'3px 8px', borderRadius:'999px'},
+      pointCloudSvg:{width:'100%', maxWidth:'640px', height:'220px', display:'block', background:T.surfaceAlt, borderRadius:'8px'},
+      pointCloudCaption:{fontSize:'11px', color:T.textFaint, marginTop:'8px', lineHeight:1.5, maxWidth:'520px'},
+
+      popLedgerCard:{background:T.surface, border:'1px solid '+T.border, borderRadius:'10px', padding:'16px 18px', marginBottom:'20px'},
+      popLedgerHeader:{display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:'12px'},
+      popLedgerTitle:{fontSize:'13.5px', fontWeight:700},
+      popLedgerAction:{fontSize:'12px', fontWeight:600, color:T.accent, cursor:'pointer', border:'1px solid '+T.accent, background:'transparent', padding:'6px 12px', borderRadius:'7px', appearance:'none', fontFamily:FONT},
+      popLedgerGrid:{display:'grid', gridTemplateColumns:'repeat(6, 1fr)', gap:'10px', marginBottom:'14px'},
+      popLedgerCell:{background:T.surfaceAlt, borderRadius:'8px', padding:'10px 12px'},
+      popLedgerCellLabel:{fontSize:'9.5px', color:T.textFaint, fontFamily:MONO, letterSpacing:'0.04em'},
+      popLedgerCellValue:{fontSize:'16px', fontWeight:700, marginTop:'3px'},
+      popLedgerCellSub:{fontSize:'10px', color:T.textSecondary, marginTop:'3px'},
+      popLedgerEventsLabel:{fontSize:'15px', fontWeight:700, color:T.textPrimary, fontFamily:FONT, marginTop:'26px', marginBottom:'10px'},
+      popLedgerEventList:{display:'flex', flexDirection:'column', gap:'2px'},
+      popLedgerEventRow:{display:'flex', alignItems:'center', gap:'10px', padding:'6px 4px', borderBottom:'1px solid '+T.border, fontSize:'12px'},
+      popLedgerEventReason:{flex:1, color:T.textSecondary},
+      popLedgerEventTime:{fontSize:'10.5px', color:T.textFaint, fontFamily:MONO},
+
+      recommendBox:{background:T.accentSoft, border:'1px solid '+T.accent, borderRadius:'10px', padding:'13px 16px', marginBottom:'20px'},
+      recommendLabel:{fontSize:'10px', fontFamily:MONO, color:T.accent, letterSpacing:'0.06em', marginBottom:'4px'},
+      recommendText:{fontSize:'13px', color:T.textPrimary},
+
+      cageTrendsHeader:{fontSize:'13px', fontWeight:700, marginBottom:'12px'},
+      demoInline:{fontSize:'11px', color:T.textFaint, fontWeight:400},
+      cageTrendGrid:{display:'grid', gridTemplateColumns:'repeat(5, 1fr)', gap:'12px'},
+      trendCard:{background:T.surface, border:'1px solid '+T.border, borderRadius:'9px', padding:'11px'},
+      trendLabel:{fontSize:'10.5px', color:T.textSecondary, marginBottom:'6px'},
+      trendSvg:{width:'100%', height:'32px', display:'block'},
+      trendFooter:{display:'flex', flexDirection:'column', gap:'2px', marginTop:'6px', fontSize:'10.5px', color:T.textSecondary},
+      trendCurrent:{color:T.textPrimary},
+      trendBaseline:{color:T.textFaint, fontFamily:MONO},
+
+      simOverlay:{position:'fixed', inset:0, background:'rgba(10,12,14,0.35)', zIndex:20},
+      simPanel:{position:'fixed', top:0, right:0, bottom:0, width:'340px', background:T.surface, borderLeft:'1px solid '+T.border, zIndex:21, padding:'20px', overflowY:'auto', display:'flex', flexDirection:'column', gap:'4px'},
+      simHeader:{display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:'4px'},
+      simTitle:{fontSize:'15px', fontWeight:700},
+      simNote:{fontSize:'11.5px', color:T.textSecondary, marginBottom:'12px', lineHeight:1.5},
+      simFieldLabel:{fontSize:'10px', fontFamily:MONO, color:T.textFaint, letterSpacing:'0.06em', marginTop:'12px', marginBottom:'6px'},
+      simFieldValue:{fontSize:'13px', fontWeight:600},
+      simSelect:{width:'100%', fontSize:'13px', fontFamily:FONT, padding:'8px 10px', borderRadius:'7px', border:'1px solid '+T.border, background:T.surfaceAlt, color:T.textPrimary},
+      scenarioName:{fontSize:'12.5px', fontWeight:600},
+      scenarioDesc:{fontSize:'11px', color:T.textFaint, marginTop:'1px'},
+      speedRow:{display:'flex', gap:'6px'},
+      simActions:{display:'flex', flexDirection:'column', gap:'8px', marginTop:'20px'},
+      simRunBtn:{textAlign:'center', fontSize:'13px', fontWeight:700, color:'#fff', background:T.accent, padding:'10px', borderRadius:'8px', cursor:'pointer', border:'none', width:'100%', appearance:'none', fontFamily:FONT},
+      simResetBtn:{textAlign:'center', fontSize:'12.5px', fontWeight:600, color:T.textSecondary, background:'transparent', border:'1px solid '+T.border, padding:'9px', borderRadius:'8px', cursor:'pointer', width:'100%', appearance:'none', fontFamily:FONT},
+      createTaskBtn:{marginTop:'10px', fontSize:'12.5px', fontWeight:600, color:'#fff', background:T.accent, padding:'8px 14px', borderRadius:'7px', cursor:'pointer', border:'none', appearance:'none', fontFamily:FONT},
+
+      tasksToolbar:{display:'flex', gap:'10px', marginBottom:'18px', flexWrap:'wrap'},
+      taskFilterSelect:{fontSize:'12px', fontFamily:FONT, padding:'7px 10px', borderRadius:'7px', border:'1px solid '+T.border, background:T.surface, color:T.textPrimary},
+      taskList:{display:'flex', flexDirection:'column', gap:'10px'},
+      taskCard:{background:T.surface, border:'1px solid '+T.border, borderRadius:'10px', padding:'14px 16px', display:'flex', flexDirection:'column', gap:'8px'},
+      taskCardTop:{display:'flex', alignItems:'center', justifyContent:'space-between', gap:'10px'},
+      taskCardTitleRow:{display:'flex', alignItems:'center', gap:'10px'},
+      taskCardTitle:{fontSize:'14px', fontWeight:700},
+      taskCardBreadcrumb:{fontSize:'11px', color:T.textFaint, fontFamily:MONO},
+      taskCardReason:{fontSize:'12px', color:T.textSecondary, lineHeight:1.4},
+      taskCardMetaRow:{display:'flex', alignItems:'center', gap:'16px', fontSize:'11.5px', color:T.textSecondary, flexWrap:'wrap'},
+      taskCardActions:{display:'flex', gap:'8px', flexWrap:'wrap', marginTop:'4px'},
+      taskActionBtn:{fontSize:'11.5px', fontWeight:600, padding:'6px 12px', borderRadius:'7px', cursor:'pointer', border:'1px solid '+T.border, background:T.surfaceAlt, color:T.textPrimary, appearance:'none', fontFamily:FONT},
+      taskActionBtnDanger:{fontSize:'11.5px', fontWeight:600, padding:'6px 12px', borderRadius:'7px', cursor:'pointer', border:'1px solid '+T.red, background:'transparent', color:T.red, appearance:'none', fontFamily:FONT},
+      taskOutcomeBox:{fontSize:'12px', color:T.textSecondary, background:T.surfaceAlt, borderRadius:'7px', padding:'8px 10px', marginTop:'2px'},
+      taskCompletePanel:{background:T.surfaceAlt, borderRadius:'8px', padding:'12px', marginTop:'4px', display:'flex', flexDirection:'column', gap:'8px'},
+      obsCard:{background:T.surfaceAlt, borderRadius:'8px', padding:'10px 12px', display:'flex', flexDirection:'column', gap:'5px'},
+      obsCardTop:{display:'flex', alignItems:'center', gap:'8px'},
+      obsCategoryTag:{fontSize:'10px', fontWeight:700, fontFamily:MONO, letterSpacing:'0.03em', color:T.textSecondary, background:T.surface, border:'1px solid '+T.border, borderRadius:'999px', padding:'3px 9px'},
+      obsValidationTag:{fontSize:'9.5px', fontFamily:MONO, color:T.textFaint},
+      obsNotesText:{fontSize:'12.5px', color:T.textPrimary, lineHeight:1.4},
+      obsMetaRow:{fontSize:'10.5px', color:T.textFaint, fontFamily:MONO},
+    };
+
+    const navDefs = [
+      {label:'Overview', screen:'overview', enabled:true},
+      {label:'Farm Map', screen:'map', enabled:true},
+      {label:'Livestock', enabled:false, badge:'Phase 3'},
+      {label:'Environment', screen:'environment', enabled:true},
+      {label:'Tasks', screen:'tasks', enabled:true},
+      {label:'Economics', screen:'economics', enabled:true},
+      {label:'Activity', enabled:false, badge:'Phase 2'},
+      {label:'Production', enabled:false, badge:'Phase 3'},
+      {label:'Alerts', enabled:false, badge:'Phase 2'},
+      {label:'Reports', enabled:false, badge:'Phase 5'},
+      {label:'Settings', enabled:false},
+    ];
+    const navItems = navDefs.map(n => {
+      const active = n.screen === screen;
+      return {
+        label: n.label, badge: n.badge || null,
+        onClick: n.enabled ? (() => this.setState({ screen: n.screen })) : (() => {}),
+        style: {
+          display:'flex', alignItems:'center', gap:'9px', padding:'8px 10px', borderRadius:'7px', fontSize:'13px', fontWeight: active?600:500,
+          cursor: n.enabled ? 'pointer' : 'default',
+          color: !n.enabled ? T.textFaint : (active ? T.textPrimary : T.textSecondary),
+          background: active ? T.surfaceAlt : 'transparent',
+          border:'none', width:'100%', textAlign:'left', appearance:'none', fontFamily:FONT,
+        },
+        disabled: !n.enabled,
+        dotStyle: { width:'5px', height:'5px', borderRadius:'999px', background: active ? T.accent : 'transparent', flexShrink:0 },
+      };
+    });
+
+    const allZones = this.getAllZones();
+    const allCages = this.getAllCages();
+    const totalLivestock = allCages.reduce((s,c) => s + c.observedPop, 0);
+    const totalExpected = allCages.reduce((s,c) => s + c.expectedPop, 0);
+    const onlineZones = allZones.filter(z => (this.findSensorForZone(z)||{}).status === 'online').length;
+    const attentionCages = allCages.filter(c => this.cageAttention(c) !== 'normal').length;
+    const popVariance = totalLivestock - totalExpected;
+
+    const metricCards = [
+      {label:'TOTAL LIVESTOCK', value: totalLivestock.toLocaleString(), sub:'Observed across 5 houses', valueStyle:{fontSize:'22px', fontWeight:700, marginTop:'4px'}},
+      {label:'ACTIVE MONITORING', value: onlineZones+' / '+allZones.length, sub:'zones reporting', valueStyle:{fontSize:'22px', fontWeight:700, marginTop:'4px'}},
+      {label:'ATTENTION REQUIRED', value: attentionCages, sub:'pens flagged', valueStyle:{fontSize:'22px', fontWeight:700, marginTop:'4px', color: attentionCages>0 ? T.amber : T.textPrimary}},
+      {label:'POPULATION VARIANCE', value: (popVariance>=0?'+':'')+popVariance, sub:'vs. expected total', valueStyle:{fontSize:'22px', fontWeight:700, marginTop:'4px', color: popVariance<0 ? T.red : T.textPrimary}},
+    ];
+
+    const mapHouseBoxes = this.state.data.houses.map(h => ({
+      x:h.x, y:h.y, w:h.w, h:h.h, name:h.name, labelX:h.x+10, labelY:h.y+22,
+      rectStyle:{fill:T.surfaceAlt, stroke:T.border, strokeWidth:1},
+      labelStyle:{fontSize:'12px', fontWeight:700, fill:T.textPrimary, fontFamily:FONT},
+    }));
+
+    const mapZoneBoxes = allZones.map(z => {
+      const status = this.zoneAttention(z);
+      return {
+        x:z.x, y:z.y, w:z.w, h:z.h,
+        rectStyle:{fill:this.statusSoftHex(status,T), stroke:this.statusHex(status,T), strokeWidth: z.id===this.state.selectedZoneId?2:1, cursor:'pointer'},
+        onClick: () => this.selectZone(z.id),
+        ariaLabel: z.name + ', status ' + this.statusLabelText(status),
+        onKeyDown: this.keyActivate(() => this.selectZone(z.id)),
+      };
+    });
+
+    const layer = this.state.mapLayer;
+    const mapZoneBoxesDetailed = allZones.map(z => {
+      const status = this.zoneAttention(z);
+      const isSelected = z.id === this.state.selectedZoneId;
+      const fill = layer==='sensors' ? T.surface : this.statusSoftHex(status,T);
+      return {
+        x:z.x, y:z.y, w:z.w, h:z.h, name:z.name, labelX:z.x+z.w/2, labelY:z.y+z.h-8,
+        rectStyle:{fill, stroke: isSelected ? T.accent : this.statusHex(status,T), strokeWidth: isSelected?2.5:1.25, cursor:'pointer'},
+        labelStyle:{fontSize:'10.5px', fill:T.textSecondary, fontFamily:MONO, textAnchor:'middle'},
+        onClick: () => this.selectZone(z.id),
+        ariaLabel: z.name + ', status ' + this.statusLabelText(status),
+        onKeyDown: this.keyActivate(() => this.selectZone(z.id)),
+      };
+    });
+
+    const mapCageBoxes = allCages.map(c => {
+      const fill = this.cageFillForLayer(c, layer, T);
+      const isSelected = c.id === this.state.selectedCageId;
+      return {
+        x:c.x, y:c.y, w:c.w, h:c.h,
+        rectStyle:{fill, stroke: isSelected ? T.accent : 'rgba(0,0,0,0.08)', strokeWidth: isSelected?2:0.75, cursor:'pointer'},
+        onClick: () => this.selectCage(c.id),
+        ariaLabel: 'Pen ' + c.id,
+        onKeyDown: this.keyActivate(() => this.selectCage(c.id)),
+      };
+    });
+
+    const mapSensorDots = allZones.map(z => {
+      const sensor = this.findSensorForZone(z);
+      return { cx: z.x+z.w-8, cy: z.y+8, style:{fill: sensor && sensor.status==='online' ? T.accent : T.red, opacity: layer==='sensors' ? 1 : 0.55} };
+    });
+
+    const legendItems = [
+      {label:'Normal', dotStyle:{width:'8px',height:'8px',borderRadius:'999px',display:'inline-block',background:T.green}},
+      {label:'Attention', dotStyle:{width:'8px',height:'8px',borderRadius:'999px',display:'inline-block',background:T.amber}},
+      {label:'Investigate', dotStyle:{width:'8px',height:'8px',borderRadius:'999px',display:'inline-block',background:T.red}},
+      {label:'Offline', dotStyle:{width:'8px',height:'8px',borderRadius:'999px',display:'inline-block',background:T.offline}},
+    ];
+
+    const flaggedZones = allZones.filter(z => this.zoneAttention(z) !== 'normal');
+
+    // --- Phase 6: Performance (Economic + Population dimensions) ---
+    const allCagesForPerf = this.getAllCages();
+    const totalSensorsForPerf = this.state.data.sensors.length;
+    const liveSensorsForPerf = this.state.data.sensors.filter(s => s.freshness==='live' && s.status==='online').length;
+    const dataConfidencePct = totalSensorsForPerf ? Math.round((liveSensorsForPerf/totalSensorsForPerf)*100) : 0;
+    const closedCyclesForFarm = this.state.cycles.filter(c => c.status==='closed' && c.farmId===this.state.data.farm.id).sort((a,b) => b.closedAt-a.closedAt);
+    let econPerf = { hasClosedCycle: false, noClosedCycle: true };
+    if(closedCyclesForFarm.length > 0){
+      const latest = closedCyclesForFarm[0];
+      const cageForLatest = this.findCage(latest.penId);
+      const latestCost = this.state.costEntries.filter(e => e.cycleId===latest.cycleId && e.farmId===this.state.data.farm.id).reduce((s,e)=>s+e.amount,0);
+      const latestRevenue = this.state.revenueEntries.filter(e => e.cycleId===latest.cycleId && e.farmId===this.state.data.farm.id).reduce((s,e)=>s+e.amount,0);
+      let changeLabel = 'Not enough cycle history yet to compare against a prior cycle (need a second closed cycle for the same pen).';
+      let changeLabelIsCalc = false;
+      const priorForSamePen = closedCyclesForFarm.filter(c => c.penId===latest.penId && c.cycleId!==latest.cycleId)[0];
+      if(priorForSamePen){
+        const priorCost = this.state.costEntries.filter(e => e.cycleId===priorForSamePen.cycleId && e.farmId===this.state.data.farm.id).reduce((s,e)=>s+e.amount,0);
+        const priorRevenue = this.state.revenueEntries.filter(e => e.cycleId===priorForSamePen.cycleId && e.farmId===this.state.data.farm.id).reduce((s,e)=>s+e.amount,0);
+        const costDiff = latestCost - priorCost;
+        const costPart = (costDiff===0 ? 'Cost unchanged' : (costDiff>0 ? 'Cost up ₦'+Math.round(costDiff).toLocaleString() : 'Cost down ₦'+Math.round(Math.abs(costDiff)).toLocaleString()));
+        let revenuePart = 'revenue not yet recorded for comparison';
+        if(latestRevenue>0 || priorRevenue>0){
+          const revDiff = latestRevenue - priorRevenue;
+          revenuePart = (revDiff===0 ? 'revenue unchanged' : (revDiff>0 ? 'revenue up ₦'+Math.round(revDiff).toLocaleString() : 'revenue down ₦'+Math.round(Math.abs(revDiff)).toLocaleString()));
+        }
+        changeLabel = costPart + ', ' + revenuePart + ' vs. this pen\'s prior closed cycle.';
+        changeLabelIsCalc = true;
+      }
+      econPerf = {
+        hasClosedCycle: true, noClosedCycle: false, cycleLabel: cageForLatest ? cageForLatest.fullId : latest.penId,
+        costLabel: '₦'+Math.round(latestCost).toLocaleString(), revenueLabel: '₦'+Math.round(latestRevenue).toLocaleString(),
+        changeLabel, changeLabelIsCalc,
+      };
+    } else {
+      econPerf.noClosedCycle = true;
+    }
+    const totalPopExpected = allCagesForPerf.reduce((s,c)=>s+c.expectedPop,0);
+    const totalPopObserved = allCagesForPerf.reduce((s,c)=>s+c.population.lastAccountedCount,0);
+    const totalMortalityEvents = allCagesForPerf.reduce((s,c)=>s+c.population.events.filter(e=>e.reasonCode==='mortality').reduce((s2,e)=>s2+e.quantity,0), 0);
+    const popPerf = {
+      summaryLabel: 'Expected ' + totalPopExpected.toLocaleString() + ' vs. last counted ' + totalPopObserved.toLocaleString() + ' across all pens (' + (totalPopExpected-totalPopObserved) + ' net unaccounted)',
+      mortalityLabel: totalMortalityEvents.toLocaleString() + ' total recorded mortality',
+    };
+    const perf = {
+      dataConfidenceLabel: dataConfidencePct + '% of sensors reporting live readings' + (dataConfidencePct<100 ? ' — some figures above may be based on partial coverage' : ''),
+      econ: econPerf, pop: popPerf,
+    };
+
+    const overviewAlerts = this.state.alerts.length > 0
+      ? this.state.alerts.slice(0,3).map(a => ({
+          title:a.title, location:a.houseName+' / '+a.zoneName, time:'Just now',
+          onClick: () => this.selectZone(a.zoneId),
+          dotStyle:{width:'7px', height:'7px', borderRadius:'999px', background:T.red, marginTop:'4px', flexShrink:0},
+        }))
+      : flaggedZones.slice(0,3).map(z => {
+          const status = this.zoneAttention(z);
+          const decision = this.zoneDecision(z);
+          return {
+            title:decision.label+' — '+z.name, location:z.houseName+' · '+z.sensorId, time:'Ongoing',
+            onClick: () => this.selectZone(z.id),
+            dotStyle:{width:'7px', height:'7px', borderRadius:'999px', background:this.statusHex(status,T), marginTop:'4px', flexShrink:0},
+          };
+        });
+
+    const hierarchyHouses = this.state.data.houses.map(h => ({
+      name:h.name, expanded:h.expanded, onToggle: () => this.toggleHouse(h.id),
+      rowStyle:{display:'flex', alignItems:'center', gap:'7px', padding:'7px 6px', borderRadius:'6px', cursor:'pointer', border:'none', background:'transparent', width:'100%', textAlign:'left', appearance:'none', fontFamily:FONT},
+      caretStyle:{fontSize:'9px', color:T.textFaint, transform: h.expanded?'rotate(90deg)':'rotate(0deg)', display:'inline-block', width:'10px'},
+      statusDotStyle:{width:'6px', height:'6px', borderRadius:'999px', background:this.statusHex(this.houseAttentionInfo(h).status, T)},
+      zones: h.zones.map(z => {
+        const status = this.zoneAttention(z);
+        const selected = z.id === this.state.selectedZoneId;
+        return {
+          name:z.name, cageCount:z.cages.length, onClick: () => this.selectZone(z.id),
+          rowStyle:{display:'flex', alignItems:'center', gap:'7px', padding:'6px 6px 6px 24px', borderRadius:'6px', cursor:'pointer', fontSize:'12.5px', background: selected?T.surfaceAlt:'transparent', color: selected?T.textPrimary:T.textSecondary, border:'none', width:'100%', textAlign:'left', appearance:'none', fontFamily:FONT},
+          statusDotStyle:{width:'6px', height:'6px', borderRadius:'999px', background:this.statusHex(status,T), flexShrink:0},
+        };
+      }),
+    }));
+
+    const layerDefs = [
+      {key:'population', label:'Population'}, {key:'environment', label:'Environment'},
+      {key:'activity', label:'Activity'}, {key:'alerts', label:'Alerts'}, {key:'sensors', label:'Sensors'},
+    ];
+    const layerOptions = layerDefs.map(l => ({
+      label:l.label, onClick: () => this.setLayer(l.key),
+      style:{fontSize:'12px', fontWeight:600, padding:'7px 13px', borderRadius:'7px', cursor:'pointer',
+        background: layer===l.key ? T.accent : T.surface, color: layer===l.key ? '#fff' : T.textSecondary,
+        border:'1px solid ' + (layer===l.key ? T.accent : T.border), appearance:'none', fontFamily:FONT},
+      pressed: layer===l.key,
+    }));
+    const activeLayerLabel = (layerDefs.find(l=>l.key===layer)||{}).label || '';
+
+    let selectedZone = null;
+    if(this.state.selectedZoneId){
+      const z = this.findZone(this.state.selectedZoneId);
+      if(z){
+        const status = this.zoneAttention(z);
+        const decision = this.zoneDecision(z);
+        const zonePsiTotal = z.cages.reduce((s,cc) => s + cc.psi.realCount, 0);
+        selectedZone = {
+          name:z.name, houseName:z.houseName, cageCount:z.cages.length, sensorId:z.sensorId,
+          psiTotal: zonePsiTotal.toLocaleString() + ' PSI points',
+          statusLabel:decision.label, decisionReason:decision.reason,
+          canCreateTask: decision.key !== 'NORMAL',
+          onCreateTask: () => this.openCreateTaskFromZone(z),
+          technicalLabel: status.toUpperCase() + ' · ' + this.zoneAttentionInfo(z).kind.toUpperCase(),
+          statusBadgeStyle:{display:'inline-block', fontSize:'10.5px', fontFamily:MONO, fontWeight:600, padding:'4px 9px', borderRadius:'999px', background:this.statusSoftHex(status,T), color:this.statusHex(status,T)},
+          temp:z.temp, humidity:z.humidity, co2:z.co2,
+          activityLabel: z.activityStatus==='critical'?'Critical': z.activityStatus==='below'?'Below baseline':'Baseline',
+          cages: z.cages.map(c => {
+            const cstatus = this.cageAttention(c);
+            return {
+              id:c.id, observedPop:c.observedPop, expectedPop:c.expectedPop,
+              onClick: () => this.selectCage(c.id),
+              rowStyle:{display:'flex', alignItems:'center', gap:'8px', padding:'6px 6px', borderRadius:'6px', cursor:'pointer', fontSize:'12px', border:'none', background:'transparent', width:'100%', textAlign:'left', appearance:'none', fontFamily:FONT},
+              dotStyle:{width:'6px', height:'6px', borderRadius:'999px', background:this.statusHex(cstatus,T), flexShrink:0},
+            };
+          }),
+        };
+      }
+    }
+
+    let selectedCage = null;
+    if(this.state.selectedCageId){
+      const c = this.findCage(this.state.selectedCageId);
+      if(c){
+        const z = this.findZone(c.zoneId);
+        const house = this.findHouseOf(z);
+        const attention = this.cageAttention(c);
+        const info = this.cageAttentionInfo(c);
+        const decision = this.cageDecision(c);
+        const lat = (6.5244 + c.y*0.00003).toFixed(5);
+        const lon = (3.3792 + c.x*0.00003).toFixed(5);
+        const actionPrefix = { RESPOND:'Inspect immediately', PREVENT:'Inspect before next cycle', WATCH:'Monitor closely', DATA_ISSUE:'Verify sensor/connectivity' };
+        const rec = decision.key === 'NORMAL' ? null : (actionPrefix[decision.key] + ' — ' + decision.reason);
+        const penLayer = this.state.penLayer;
+        const gridMeta = {
+          grid: {title:'Pen Spatial Index — 0.2m Reference Grid', tag:'PSI FRAMEWORK · SIMULATED', caption:'Each cell is a fixed coordinate on a 0.2m spatial grid covering the pen, not a tracked bird — the reference framework observations and sensors are spatially joined against. Displayed at reduced resolution for legibility.'},
+          sensors: {title:'Sensor Coverage', tag:'APPROXIMATE COVERAGE · SIMULATED', caption:'Zone sensor ' + z.sensorId + ' provides the environmental reading for this pen. Highlighted region is an approximate coverage reference, not a measured footprint.'},
+          population: {title:'Population — Pen-Level Reading', tag:'PEN AGGREGATE · NOT POINT-RESOLVED', caption:'Population is counted at the pen level. This layer tints the full pen by variance status — it does not claim to localize individual birds within the grid.'},
+          environment: {title:'Environmental Status — Zone-Level Reading', tag:'ZONE AGGREGATE · NOT POINT-RESOLVED', caption:'Temperature, humidity and air quality are read at the zone sensor, not per PSI cell. This layer tints the pen by that shared zone reading.'},
+          activity: {title:'Activity — Zone-Level Reading', tag:'ZONE AGGREGATE · NOT POINT-RESOLVED', caption:'Activity index is derived at the zone level. This layer tints the pen by that shared zone reading, not per-cell motion.'},
+          alerts: {title:'Anomaly Heatmap — Localized Detection', tag:'PLANNED CAPABILITY · SIMULATED', caption:'Simulated anomaly scores per PSI cell, clustered around a synthetic deviation. Illustrates how a real detection would be localized within the pen rather than reported only at pen level.'},
+        };
+        const gm = gridMeta[penLayer] || gridMeta.grid;
+        selectedCage = {
+          id:c.id, fullId:c.fullId, houseName:house.name, zoneName:z.name, lat, lon,
+          breadcrumb: this.state.data.farm.id + ' / ' + house.fullId + ' / ' + z.fullId + ' / ' + c.fullId,
+          dimensionsLine: c.psi.widthM.toFixed(1)+'m × '+c.psi.lengthM.toFixed(1)+'m pen · '+c.psi.realCount.toLocaleString()+' PSI points @ 0.2m resolution',
+          gridTitle: gm.title, gridTag: gm.tag, gridCaption: gm.caption,
+          cells: this.buildPenCells(c, penLayer, T),
+          observedPop:c.observedPop, expectedPop:c.expectedPop,
+          varianceLabel:(c.variance>=0?'+':'')+c.variance,
+          varianceStyle:{color: c.variance<0 ? T.red : T.textPrimary, fontWeight:700},
+          envLabel: c.envStatus==='critical'?'Critical': c.envStatus==='elevated'?'Elevated':'Normal',
+          envValueStyle:{fontSize:'17px', fontWeight:700, color:this.statusHex(c.envStatus,T)},
+          activityLabel: c.activityStatus==='critical'?'Critical': c.activityStatus==='below'?'Below Baseline':'Baseline',
+          actValueStyle:{fontSize:'17px', fontWeight:700, color:this.statusHex(c.activityStatus==='below'?'attention':c.activityStatus,T)},
+          sensorId:z.sensorId,
+          sensorStatusLabel: (this.findSensorForZone(z)||{}).status==='online' ? 'Online' : 'Offline',
+          sensorLineStyle:{fontSize:'11px', marginTop:'6px', color: (this.findSensorForZone(z)||{}).status==='online'?T.green:T.red, fontWeight:600},
+          sensorFreshnessLabel: this.freshnessLabelText((this.findSensorForZone(z)||{}).freshness),
+          sensorFreshnessStyle:{fontSize:'10.5px', fontFamily:MONO, fontWeight:600, padding:'3px 8px', borderRadius:'999px', marginTop:'6px', display:'inline-block', background:this.freshnessSoftHex((this.findSensorForZone(z)||{}).freshness,T), color:this.freshnessHex((this.findSensorForZone(z)||{}).freshness,T)},
+          sensorLastReading: this.formatRelativeTime((this.findSensorForZone(z)||{}).lastReadingAt),
+          attentionLabel:decision.label, technicalLabel: attention.toUpperCase() + ' · ' + info.kind.toUpperCase(),
+          attentionBadgeStyle:{fontSize:'11px', fontFamily:MONO, fontWeight:700, padding:'6px 12px', borderRadius:'999px', background:this.statusSoftHex(attention,T), color:this.statusHex(attention,T), height:'fit-content'},
+          hasRecommendation: !!rec, recommendation: rec,
+          recommendationLabel: decision.key==='NORMAL' ? '' : (decision.label + ' — WHY'),
+          canCreateTask: decision.key !== 'NORMAL',
+          onCreateTask: () => this.openCreateTaskFromCage(c),
+          ledger: this.buildLedgerView(c, T),
+          cycle: this.buildCycleView(c, T),
+        };
+      }
+    }
+
+    let cageTrends = [];
+    if(selectedCage){
+      const z = this.findZone(this.findCage(this.state.selectedCageId).zoneId);
+      const defs = [
+        {key:'temp', label:'Temperature', unit:'°C'}, {key:'humidity', label:'Humidity', unit:'%'},
+        {key:'co2', label:'CO₂', unit:' ppm'}, {key:'ammonia', label:'Ammonia', unit:' ppm'}, {key:'activity', label:'Activity Index', unit:''},
+      ];
+      cageTrends = defs.map(d => {
+        const arr = z.history[d.key];
+        const current = arr[arr.length-1];
+        const elevated = d.key==='temp' ? current > z.baseline.temp+2 : d.key==='activity' ? current < z.baseline.activity*0.75 : false;
+        return {
+          label:d.label, points:this.toPoints(arr), current: current+d.unit, baseline: z.baseline[d.key]+d.unit,
+          lineStyle:{fill:'none', stroke: elevated ? T.red : T.accent, strokeWidth:1.6},
+        };
+      });
+    }
+
+    const zoneOptions = allZones.map(z => ({ id:z.id, label:z.name+' ('+z.houseName+')' }));
+    const scenarioDefs = [
+      {key:'normal', label:'Normal Operation', desc:'Baseline conditions, no active event.'},
+      {key:'stress', label:'Environmental Stress', desc:'Temperature and humidity rise gradually.'},
+      {key:'activity', label:'Activity Anomaly', desc:'Observed activity drops below baseline.'},
+      {key:'population', label:'Population Variance', desc:'Observed count falls below expected.'},
+      {key:'offline', label:'Sensor Offline', desc:'A zone sensor stops communicating.'},
+      {key:'stale', label:'Sensor Data Stale', desc:'Sensor is connected but its last reading is old.'},
+      {key:'invalid', label:'Invalid Reading', desc:'Sensor reports a reading that fails validation.'},
+      {key:'intermittent', label:'Intermittent Connectivity', desc:'Sensor connects and drops repeatedly.'},
+      {key:'multi', label:'Multi-Signal Event', desc:'Combined environmental + activity + population signals.'},
+    ];
+    const scenarioOptions = scenarioDefs.map(s => ({
+      label:s.label, desc:s.desc, onClick: () => this.selectScenario(s.key), selected: this.state.simScenario===s.key,
+      rowStyle:{display:'flex', alignItems:'flex-start', gap:'9px', padding:'8px 6px', borderRadius:'7px', cursor:'pointer', background: this.state.simScenario===s.key?T.surfaceAlt:'transparent', border:'none', width:'100%', textAlign:'left', appearance:'none', fontFamily:FONT},
+      radioStyle:{width:'13px', height:'13px', borderRadius:'999px', border:'1.5px solid '+(this.state.simScenario===s.key?T.accent:T.border), background: this.state.simScenario===s.key?T.accent:'transparent', flexShrink:0, marginTop:'2px'},
+    }));
+    const speedDefs = [1,5,10];
+    const speedOptions = speedDefs.map(v => ({
+      label:v+'×', onClick: () => this.selectSpeed(v), selected: this.state.simSpeed===v,
+      style:{flex:1, textAlign:'center', fontSize:'12px', fontWeight:600, padding:'7px', borderRadius:'7px', cursor:'pointer',
+        background: this.state.simSpeed===v?T.accent:T.surfaceAlt, color: this.state.simSpeed===v?'#fff':T.textSecondary, border:'none', appearance:'none', fontFamily:FONT},
+    }));
+
+    const farm = this.state.data.farm;
+
+    const popModeDefs = [{key:'event', label:'Ledger Event'}, {key:'count', label:'Physical Count'}];
+    const popModeOptions = popModeDefs.map(m => ({
+      label:m.label, onClick: () => this.setPopMode(m.key), selected: this.state.popPanelMode===m.key,
+      style:{flex:1, textAlign:'center', fontSize:'12px', fontWeight:600, padding:'7px', borderRadius:'7px', cursor:'pointer',
+        background: this.state.popPanelMode===m.key?T.accent:T.surfaceAlt, color: this.state.popPanelMode===m.key?'#fff':T.textSecondary, border:'none', appearance:'none', fontFamily:FONT},
+    }));
+    const popDirectionDefs = [{key:'remove', label:'Removal'}, {key:'add', label:'Addition'}];
+    const popDirectionOptions = popDirectionDefs.map(pd => ({
+      label:pd.label, onClick: () => this.setPopDirection(pd.key), selected: this.state.popDirection===pd.key,
+      style:{flex:1, textAlign:'center', fontSize:'12px', fontWeight:600, padding:'7px', borderRadius:'7px', cursor:'pointer',
+        background: this.state.popDirection===pd.key?T.accent:T.surfaceAlt, color: this.state.popDirection===pd.key?'#fff':T.textSecondary, border:'none', appearance:'none', fontFamily:FONT},
+    }));
+    const popReasonOptions = POPULATION_REASON_CODES.filter(r => r.direction===this.state.popDirection).map(r => ({ key:r.key, label:r.label }));
+    const popPanelPenLabel = selectedCage ? ('Logging activity for ' + selectedCage.fullId) : 'Select a pen to log activity.';
+
+    // --- Phase 4: Tasks screen ---
+    let taskCards = [];
+    let recurringPens = [];
+    if(screen === 'tasks'){
+      // Phase 8: Recurring Attention aggregation (buildRecurringAttentionView equivalent).
+      // Pure, deterministic aggregation over existing Task history — no new entity, no
+      // mutation of source records, no score, no diagnosis, no causal claim.
+      //
+      // Definition: a pen has "recurring attention" when it has >1 COMPLETED task whose
+      // origin decision was NOT DATA_ISSUE (a sensor/data problem is not livestock/environmental
+      // attention and must never inflate this count). OPEN/ASSIGNED/IN PROGRESS tasks are not
+      // yet completed evidence; CANCELLED tasks never represent completed attention.
+      //
+      // Decision-level breakdown uses each task's decisionLevelAtCompletion (the historical
+      // state actually observed at completion) — never recomputed from today's live decision,
+      // and never fabricated when the snapshot is missing (older tasks completed before Phase 7
+      // added this field): those are counted toward the total but bucketed as "unavailable".
+      const completedForFarm = this.state.tasks.filter(t =>
+        t.farmId === farm.id && t.penId && t.status === 'COMPLETED' && t.decisionLevel !== 'DATA_ISSUE');
+      const byPen = {};
+      completedForFarm.forEach(t => { (byPen[t.penId] = byPen[t.penId] || []).push(t); });
+      recurringPens = Object.keys(byPen).filter(penId => byPen[penId].length > 1).map(penId => {
+        const list = byPen[penId].slice().sort((a,b) => (b.completedAt||0) - (a.completedAt||0));
+        const cage = this.findCage(penId);
+        const zone = cage ? this.findZone(cage.zoneId) : null;
+        const house = zone ? this.findHouseOf(zone) : null;
+        const counts = {};
+        list.forEach(t => {
+          const key = t.decisionLevelAtCompletion || 'UNAVAILABLE';
+          counts[key] = (counts[key]||0) + 1;
+        });
+        const breakdown = Object.keys(counts).map(k => ({
+          label: k==='UNAVAILABLE' ? 'Historical decision unavailable' : k.replace('_',' '), count: counts[k],
+          style: k==='UNAVAILABLE'
+            ? {fontFamily:MONO, fontWeight:700, fontSize:'11px', color: T.textFaint}
+            : {fontFamily:MONO, fontWeight:700, fontSize:'11px', color: this.statusHex(this.decisionKeyToStatus(k), T)},
+        }));
+        const mostRecent = list[0];
+        return {
+          penId, penLabel: cage ? cage.fullId : penId,
+          breadcrumb: house && zone ? (house.fullId + ' / ' + zone.fullId) : '',
+          taskCount: list.length, countLabel: list.length + ' completed attention tasks',
+          breakdown,
+          mostRecentLabel: mostRecent.completedAt ? new Date(mostRecent.completedAt).toLocaleDateString() : 'Unknown',
+          latestReasonLabel: mostRecent.decisionReasonAtCompletion || mostRecent.decisionReason,
+          latestReasonIsAtCompletion: !!mostRecent.decisionReasonAtCompletion,
+          evidence: list.slice(0,5).map(t => ({
+            title: t.title,
+            decisionLabel: (t.decisionLevelAtCompletion || 'UNAVAILABLE').replace('_',' '),
+            style: t.decisionLevelAtCompletion
+              ? {fontFamily:MONO, fontWeight:700, minWidth:'70px', color: this.statusHex(this.decisionKeyToStatus(t.decisionLevelAtCompletion), T)}
+              : {fontFamily:MONO, fontWeight:700, minWidth:'70px', color: T.textFaint},
+            dateLabel: t.completedAt ? new Date(t.completedAt).toLocaleDateString() : '—',
+          })),
+        };
+      }).sort((a,b) => b.taskCount - a.taskCount || (b.mostRecentLabel > a.mostRecentLabel ? 1 : -1));
+      const statusFilterOpts = [{key:'all',label:'All statuses'}].concat(TASK_STATUSES.map(s => ({key:s,label:s})));
+      const decisionFilterOpts = [{key:'all',label:'All decision levels'},{key:'NORMAL',label:'NORMAL'},{key:'WATCH',label:'WATCH'},{key:'PREVENT',label:'PREVENT'},{key:'RESPOND',label:'RESPOND'},{key:'DATA_ISSUE',label:'DATA ISSUE'}];
+      const assigneeFilterOpts = [{key:'all',label:'All assignees'},{key:'unassigned',label:'Unassigned'}].concat(this.state.staff.map(s => ({key:s.staffId,label:s.name})));
+      let filtered = this.state.tasks.slice().sort((a,b) => b.createdAt-a.createdAt);
+      if(this.state.taskFilterStatus !== 'all') filtered = filtered.filter(t => t.status === this.state.taskFilterStatus);
+      if(this.state.taskFilterDecision !== 'all') filtered = filtered.filter(t => t.decisionLevel === this.state.taskFilterDecision);
+      if(this.state.taskFilterAssignee !== 'all') filtered = filtered.filter(t => this.state.taskFilterAssignee==='unassigned' ? !t.assigneeId : t.assigneeId===this.state.taskFilterAssignee);
+      taskCards = filtered.map(t => {
+        const staffMember = this.state.staff.find(s => s.staffId === t.assigneeId);
+        const colorStatus = this.decisionKeyToStatus(t.decisionLevel);
+        const canAdvance = t.status==='OPEN' || t.status==='ASSIGNED';
+        const canComplete = t.status==='OPEN' || t.status==='ASSIGNED' || t.status==='IN PROGRESS';
+        const canCancel = t.status!=='COMPLETED' && t.status!=='CANCELLED';
+        return {
+          taskId: t.taskId, title: t.title, breadcrumb: t.breadcrumb, reason: t.decisionReason,
+          decisionLabel: t.decisionLevel.replace('_',' '),
+          decisionBadgeStyle:{fontSize:'11px', fontFamily:MONO, fontWeight:700, padding:'5px 11px', borderRadius:'999px', background:this.statusSoftHex(colorStatus,T), color:this.statusHex(colorStatus,T)},
+          statusLabel: t.status,
+          statusStyle:{fontWeight:700, color: t.status==='COMPLETED' ? T.green : t.status==='CANCELLED' ? T.textFaint : T.textPrimary},
+          assigneeLabel: staffMember ? staffMember.name : 'Unassigned',
+          dueLabel: t.dueAt ? new Date(t.dueAt).toLocaleDateString() : 'No due date',
+          createdLabel: this.formatRelativeTime(t.createdAt),
+          hasOutcome: !!t.outcome, outcomeText: t.outcome,
+          hasCompletionSnapshot: t.status==='COMPLETED' && !!t.decisionLevelAtCompletion,
+          completionSnapshotLabel: t.decisionLevelAtCompletion ? ('Decision at completion: ' + t.decisionLevelAtCompletion.replace('_',' ') + '. ' + t.decisionReasonAtCompletion) : '',
+          creationSnapshotLabel: 'Decision at creation: ' + t.decisionLevel.replace('_',' ') + '. ' + t.decisionReason,
+          isCompleting: this.state.completingTaskId === t.taskId,
+          completionOutcome: this.state.completionOutcome,
+          onChangeCompletionOutcome: this.onChangeCompletionOutcome,
+          submitCompleteTask: this.submitCompleteTask, closeCompleteTask: this.closeCompleteTask,
+          canAdvance, advanceLabel: t.status==='OPEN' ? 'Assign' : 'Start Progress',
+          onAdvance: () => this.advanceTaskStatus(t.taskId),
+          canComplete, onOpenComplete: () => this.openCompleteTask(t.taskId),
+          canCancel, onCancel: () => this.cancelTask(t.taskId),
+          canRecordObservation: t.status !== 'COMPLETED' && t.status !== 'CANCELLED',
+          assigneeSelectRef: this.bindTaskAssigneeRef(t.taskId, t.assigneeId),
+          onChangeAssignee: (e) => this.assignTask(t.taskId, e.target.value),
+          staffOptions: [{staffId:'', name:'Unassigned'}].concat(this.state.staff),
+          observations: this.state.observations.filter(o => o.taskId === t.taskId).sort((a,b) => b.observedAt-a.observedAt).map(o => {
+            const staffMember = this.state.staff.find(s => s.staffId === o.observedBy);
+            const catLabel = (OBSERVATION_CATEGORIES.find(c => c.key===o.category) || {label:o.category}).label;
+            return {
+              observationId: o.observationId, categoryLabel: catLabel, notes: o.notes,
+              byLabel: staffMember ? staffMember.name : 'Unspecified', whenLabel: this.formatRelativeTime(o.observedAt),
+              sourceLabel: o.sourceSystem, validationLabel: VALIDATION_STATUS_LABEL[o.validationStatus] || o.validationStatus,
+            };
+          }),
+          onRecordObservation: () => this.openObservationPanel(t.taskId),
+        };
+      });
+      var taskFilters = {
+        statusOptions: statusFilterOpts, decisionOptions: decisionFilterOpts, assigneeOptions: assigneeFilterOpts,
+        statusRef: (el) => { if(el) el.value = this.state.taskFilterStatus; },
+        decisionRef: (el) => { if(el) el.value = this.state.taskFilterDecision; },
+        assigneeRef: (el) => { if(el) el.value = this.state.taskFilterAssignee; },
+        onChangeStatus: (e) => this.setTaskFilterStatus(e.target.value),
+        onChangeDecision: (e) => this.setTaskFilterDecision(e.target.value),
+        onChangeAssignee: (e) => this.setTaskFilterAssignee(e.target.value),
+      };
+      var taskCount = taskCards.length;
+    }
+    const taskPanelStaffOptions = [{staffId:'',name:'Unassigned'}].concat(this.state.staff);
+    const taskPanelAssigneeRef = (el) => { if(el) el.value = this.state.taskAssigneeId; };
+    const obsPanelOpen = !!this.state.obsPanelTaskId;
+    const obsPanelTask = obsPanelOpen ? this.state.tasks.find(t => t.taskId === this.state.obsPanelTaskId) : null;
+    const obsPanelTaskLabel = obsPanelTask ? (obsPanelTask.title + ' — ' + obsPanelTask.breadcrumb) : '';
+    const obsCapturedByRef = (el) => { if(el) el.value = this.state.obsCapturedBy; };
+    const obsCategoryRef = (el) => { if(el) el.value = this.state.obsCategory; };
+
+    // --- Phase 5: Economics screen ---
+    let econData = null;
+    if(screen === 'economics'){
+      const fmtN = (n) => '₦' + Math.round(n).toLocaleString();
+      const costEntriesForFarm = this.state.costEntries.filter(e => e.farmId === farm.id);
+      const revenueEntriesForFarm = this.state.revenueEntries.filter(e => e.farmId === farm.id);
+      const cyclesForFarm = this.state.cycles.filter(c => c.farmId === farm.id);
+      const totalCost = costEntriesForFarm.reduce((s,e) => s+e.amount, 0);
+      const totalRevenue = revenueEntriesForFarm.reduce((s,e) => s+e.amount, 0);
+      const net = totalRevenue - totalCost;
+      const hasAnyEntries = costEntriesForFarm.length>0 || revenueEntriesForFarm.length>0;
+      const byCategory = (entries, cats) => cats.map(c => ({
+        label: c.label, amount: entries.filter(e => e.category===c.key).reduce((s,e)=>s+e.amount,0),
+      })).filter(r => r.amount > 0).map(r => ({ label:r.label, amountLabel: fmtN(r.amount) }));
+      const allEntries = costEntriesForFarm.map(e => Object.assign({},e,{kind:'cost'})).concat(revenueEntriesForFarm.map(e => Object.assign({},e,{kind:'revenue'})))
+        .sort((a,b) => b.date-a.date).slice(0,10).map(e => {
+          const catList = e.kind==='cost' ? COST_CATEGORIES : REVENUE_CATEGORIES;
+          const catLabel = (catList.find(c=>c.key===e.category)||{label:e.category}).label;
+          let scopeLabel = farm.name;
+          if(e.penId){ const c = this.findCage(e.penId); if(c) scopeLabel = c.fullId; }
+          else if(e.zoneId){ const z = this.findZone(e.zoneId); if(z) scopeLabel = z.name; }
+          else if(e.houseId){ const h = this.state.data.houses.find(h=>h.id===e.houseId); if(h) scopeLabel = h.name; }
+          // Revenue Evidence Completion: unit price is a CALCULATION, only when quantity is a real
+          // recorded positive number — never inferred, never shown as a bare fact.
+          let unitPriceLabel = null;
+          if(e.kind==='revenue' && e.quantity && e.quantity > 0){
+            unitPriceLabel = fmtN(e.amount / e.quantity) + ' / ' + (e.unit || 'unit');
+          }
+          const productLine = e.kind==='revenue' && e.product ? e.product + (e.quantity ? ', ' + e.quantity + (e.unit ? ' ' + e.unit : '') : '') : null;
+          return {
+            id:e.id, kindLabel: e.kind==='cost'?'COST':'REVENUE',
+            kindStyle:{fontFamily:MONO, fontWeight:700, fontSize:'10px', color: e.kind==='cost'?T.red:T.green},
+            catLabel, amountLabel: fmtN(e.amount), dateLabel: new Date(e.date).toLocaleDateString(),
+            scopeLabel, description: e.description || '—',
+            hasProductLine: !!productLine, productLine,
+            hasUnitPrice: !!unitPriceLabel, unitPriceLabel,
+          };
+        });
+      const cycleCards = cyclesForFarm.slice().sort((a,b) => b.startedAt-a.startedAt).map(cy => {
+        const cage = this.findCage(cy.penId);
+        const endTs = cy.status==='closed' ? cy.closedAt : Date.now();
+        const popDays = cage ? this.computePopulationDays(cage, cy.startedAt, endTs) : null;
+        const linkedCosts = costEntriesForFarm.filter(e => e.cycleId === cy.cycleId).reduce((s,e)=>s+e.amount,0);
+        const linkedRevenue = revenueEntriesForFarm.filter(e => e.cycleId === cy.cycleId).reduce((s,e)=>s+e.amount,0);
+        let costPerPopDay = 'INSUFFICIENT DATA', costPerPopDayIsCalc = false, costPerPopDayNote = cy.status==='open' ? 'Cycle still open' : (linkedCosts===0 ? 'No cost entries linked to this cycle' : (!popDays ? 'Population history unavailable' : null));
+        if(cy.status==='closed' && linkedCosts>0 && popDays>0){ costPerPopDay = '₦' + (linkedCosts/popDays).toFixed(2) + ' / population-day'; costPerPopDayIsCalc = true; }
+        // Cost per Surviving Animal (Phase 7, Approved Decision 3) — a DIFFERENT denominator from
+        // population-days: uses the closing physical count (animals present at cycle close), not a
+        // time-weighted headcount. Numerator: cycle-linked cost. Denominator: closingPopulationAtClose.
+        // Requires: cycle closed, closingPopulationAtClose > 0, linkedCosts > 0. Otherwise INSUFFICIENT DATA.
+        let costPerSurvivor = 'INSUFFICIENT DATA', costPerSurvivorIsCalc = false;
+        let costPerSurvivorNote = cy.status==='open' ? 'Cycle still open'
+          : (linkedCosts===0 ? 'No cost entries linked to this cycle'
+          : (!cy.closingPopulationAtClose || cy.closingPopulationAtClose<=0 ? 'No closing population count recorded' : null));
+        if(cy.status==='closed' && linkedCosts>0 && cy.closingPopulationAtClose>0){ costPerSurvivor = '₦' + (linkedCosts/cy.closingPopulationAtClose).toFixed(2) + ' / surviving animal'; costPerSurvivorIsCalc = true; }
+        return {
+          cycleId: cy.cycleId, breadcrumb: cage ? cage.fullId : cy.penId,
+          statusLabel: cy.status.toUpperCase(),
+          statusStyle:{fontFamily:MONO, fontWeight:700, fontSize:'10.5px', color: cy.status==='open'?T.accent:T.textFaint},
+          startedLabel: new Date(cy.startedAt).toLocaleDateString(),
+          closedLabel: cy.closedAt ? new Date(cy.closedAt).toLocaleDateString() : '—',
+          popDaysLabel: popDays!==null ? popDays.toLocaleString()+' population-days' : 'INSUFFICIENT DATA',
+          popDaysIsCalc: popDays!==null,
+          costPerPopDay, costPerPopDayIsCalc, costPerPopDayNote,
+          costPerSurvivor, costPerSurvivorIsCalc, costPerSurvivorNote, hasCostPerSurvivorNote: !!costPerSurvivorNote, noCostPerSurvivorNote: !costPerSurvivorNote,
+          linkedCosts, linkedRevenue,
+          canClose: cy.status==='open', onClose: () => this.closeCycle(cy.cycleId),
+        };
+      });
+      // Phase 7, Approved Decision 2 & 4: multi-cycle historical comparison per pen (cost, revenue),
+      // extending the single-prior-cycle comparison built in Phase 6. Chronological, oldest first.
+      const penIdsWithCycles = [...new Set(cyclesForFarm.filter(c=>c.status==='closed').map(c=>c.penId))];
+      const cycleHistoryStrips = penIdsWithCycles.map(penId => {
+        const closedForPen = cyclesForFarm.filter(c => c.penId===penId && c.status==='closed').sort((a,b) => a.closedAt-b.closedAt);
+        if(closedForPen.length < 2) return null;
+        const cage = this.findCage(penId);
+        const points = closedForPen.map(cy => {
+          const cost = costEntriesForFarm.filter(e=>e.cycleId===cy.cycleId).reduce((s,e)=>s+e.amount,0);
+          const revenue = revenueEntriesForFarm.filter(e=>e.cycleId===cy.cycleId).reduce((s,e)=>s+e.amount,0);
+          return { dateLabel: new Date(cy.closedAt).toLocaleDateString(), costLabel: fmtN(cost), hasRevenue: revenue>0, revenueLabel: fmtN(revenue), cost, revenue };
+        });
+        const anyRevenue = points.some(p => p.hasRevenue);
+        return {
+          penLabel: cage ? cage.fullId : penId, points, cycleCount: points.length,
+          anyRevenue, netNote: anyRevenue ? 'Net movement: revenue minus cost per cycle. Not "profit" — no accounting definition (depreciation, overhead allocation, etc.) has been established.' : 'Revenue not yet recorded for these cycles, so net movement is unavailable.',
+          netNoteIsCalc: anyRevenue, netNoteIsInsufficient: !anyRevenue,
+        };
+      }).filter(Boolean);
+
+      econData = {
+        hasAnyEntries, noEntries: !hasAnyEntries,
+        totalCostLabel: fmtN(totalCost), totalRevenueLabel: fmtN(totalRevenue),
+        netLabel: (net>=0?'+':'−') + fmtN(Math.abs(net)), netStyle:{fontSize:'18px', fontWeight:700, color: net>=0?T.green:T.red},
+        costByCategory: byCategory(costEntriesForFarm, COST_CATEGORIES),
+        revenueByCategory: byCategory(revenueEntriesForFarm, REVENUE_CATEGORIES),
+        recentEntries: allEntries, hasCycles: cycleCards.length>0, noCycles: cycleCards.length===0, cycleCards,
+        hasHistory: cycleHistoryStrips.length>0, noHistory: cycleHistoryStrips.length===0, cycleHistoryStrips,
+      };
+    }
+    const econHouseOptions = [{key:'',label:'Select house'}].concat(this.state.data.houses.map(h => ({key:h.id,label:h.name})));
+    const econZoneOptions = this.state.econHouseId ? [{key:'',label:'Select zone'}].concat(this.getAllZones().filter(z=>z.houseId===this.state.econHouseId).map(z=>({key:z.id,label:z.name}))) : [{key:'',label:'Select house first'}];
+    const econPenOptions = this.state.econZoneId ? [{key:'',label:'Select pen'}].concat((this.findZone(this.state.econZoneId)?.cages||[]).map(c=>({key:c.id,label:c.fullId}))) : [{key:'',label:'Select zone first'}];
+    const econCycleOptions = this.state.econPenId ? [{key:'',label:'No linked cycle'}].concat(this.state.cycles.filter(c=>c.penId===this.state.econPenId).map(c=>({key:c.cycleId,label:c.status.toUpperCase()+' — started '+new Date(c.startedAt).toLocaleDateString()}))) : [{key:'',label:'No linked cycle'}];
+    const econCategoryOptions = this.state.econPanelType==='cost' ? COST_CATEGORIES : REVENUE_CATEGORIES;
+
+    let envRollup = { statusLabel:'NORMAL', reasonLine:'', badgeStyle:{} };
+    let envSensorCards = [];
+    let envDetail = null;
+    if(screen === 'environment'){
+      const envRollupRaw = this.farmEnvironmentRollup(T);
+      envRollup = {
+        statusLabel: envRollupRaw.decisionLabel,
+        reasonLine: envRollupRaw.reasonLine,
+        badgeStyle:{display:'inline-block', fontSize:'11px', fontFamily:MONO, fontWeight:700, padding:'6px 12px', borderRadius:'999px', background:this.statusSoftHex(envRollupRaw.status,T), color:this.statusHex(envRollupRaw.status,T), height:'fit-content'},
+      };
+
+      envSensorCards = this.state.data.sensors.map(sensor => {
+        const z = this.findZone(sensor.zoneId);
+        const house = this.findHouseOf(z);
+        const info = this.zoneAttentionInfo(z);
+        const decision = this.zoneDecision(z);
+        const live = sensor.freshness === 'live' && sensor.status === 'online';
+        const fmt = (v, unit) => live ? (v + unit) : '—';
+        return {
+          sensorId: sensor.id, breadcrumb: house.fullId + ' / ' + z.fullId,
+          onClick: () => this.selectEnvSensor(sensor.id),
+          cardStyle:{textAlign:'left', display:'flex', flexDirection:'column', gap:'8px', background:T.surface, border:'1px solid '+(sensor.id===this.state.selectedEnvSensorId?T.accent:T.border), borderRadius:'10px', padding:'14px 16px', cursor:'pointer', appearance:'none', fontFamily:FONT},
+          freshnessLabel: this.freshnessLabelText(sensor.freshness),
+          freshnessBadgeStyle:{fontSize:'9.5px', fontFamily:MONO, fontWeight:700, padding:'3px 8px', borderRadius:'999px', background:this.freshnessSoftHex(sensor.freshness,T), color:this.freshnessHex(sensor.freshness,T)},
+          tempDisplay: fmt(z.temp,'°C'), humDisplay: fmt(z.humidity,'%'), co2Display: fmt(z.co2,'ppm'), ammDisplay: fmt(z.ammonia,'ppm'),
+          decisionLabel: decision.label, decisionBadgeStyle:{fontFamily:MONO, fontWeight:700, fontSize:'10px', marginRight:'6px', color:this.statusHex(info.status,T)},
+          reason: info.reason,
+          statusRowStyle:{display:'flex', alignItems:'center', gap:'6px', fontSize:'11px', color:T.textSecondary},
+          statusDotStyle:{width:'6px', height:'6px', borderRadius:'999px', background:this.statusHex(info.status,T), flexShrink:0},
+        };
+      });
+
+      if(this.state.selectedEnvSensorId){
+        const sensor = this.findSensor(this.state.selectedEnvSensorId);
+        if(sensor){
+          const z = this.findZone(sensor.zoneId);
+          const house = this.findHouseOf(z);
+          const info = this.zoneAttentionInfo(z);
+          const decision = this.zoneDecision(z);
+          const trendDefs = [
+            {key:'temp', label:'Temperature', unit:'°C'}, {key:'humidity', label:'Humidity', unit:'%'},
+            {key:'co2', label:'CO₂', unit:' ppm'}, {key:'ammonia', label:'Ammonia', unit:' ppm'}, {key:'activity', label:'Activity Index', unit:''},
+          ];
+          envDetail = {
+            sensorId: sensor.id, breadcrumb: farm.id + ' / ' + house.fullId + ' / ' + z.fullId,
+            statusLabel: decision.label,
+            statusBadgeStyle:{fontSize:'10.5px', fontFamily:MONO, fontWeight:600, padding:'4px 9px', borderRadius:'999px', background:this.statusSoftHex(info.status,T), color:this.statusHex(info.status,T)},
+            freshnessLabel: this.freshnessLabelText(sensor.freshness),
+            freshnessBadgeStyle:{fontSize:'10.5px', fontFamily:MONO, fontWeight:600, padding:'4px 9px', borderRadius:'999px', background:this.freshnessSoftHex(sensor.freshness,T), color:this.freshnessHex(sensor.freshness,T)},
+            reason: info.reason,
+            connectivityLabel: sensor.status==='online' ? (sensor.intermittent ? 'Online (intermittent)' : 'Online') : 'Offline',
+            batteryLabel: sensor.battery + '%',
+            lastReadingLabel: this.formatRelativeTime(sensor.lastReadingAt),
+            trends: trendDefs.map(d => ({
+              label:d.label, points:this.toPoints(z.history[d.key]), current: z.history[d.key][z.history[d.key].length-1] + d.unit,
+              lineStyle:{fill:'none', stroke:T.accent, strokeWidth:1.6},
+            })),
+          };
+        }
+      }
+    }
+
+    return {
+      S, T, navItems, farm, farmDisplayName: farm.name + ' ▾', isDarkTheme: theme==='dark',
+      isOverview: screen==='overview', isMap: screen==='map', isCage: screen==='cage', isEnvironment: screen==='environment', isTasks: screen==='tasks',
+      isEconomics: screen==='economics', econData,
+      farmGeoLabel: [farm.region, farm.state, farm.country].filter(Boolean).join(', '),
+      econPanelOpen: this.state.econPanelOpen, econPanelType: this.state.econPanelType, econPanelTitle: this.state.econPanelType==='cost' ? 'Add Cost Entry' : 'Add Revenue Entry',
+      econCategory: this.state.econCategory, econCategoryOptions, econAmount: this.state.econAmount, econDate: this.state.econDate, econDescription: this.state.econDescription,
+      isRevenuePanel: this.state.econPanelType === 'revenue',
+      econProduct: this.state.econProduct, econQuantity: this.state.econQuantity, econUnit: this.state.econUnit,
+      onChangeEconProduct: this.onChangeEconProduct, onChangeEconQuantity: this.onChangeEconQuantity, onChangeEconUnit: this.onChangeEconUnit,
+      econScopeOptions: SPATIAL_SCOPE_OPTIONS.map(s => ({ key:s.key, label:s.label, selected: this.state.econScope===s.key, onClick: () => this.setEconScope(s.key),
+        style:{flex:1, textAlign:'center', fontSize:'11.5px', fontWeight:600, padding:'7px', borderRadius:'7px', cursor:'pointer', border:'none', appearance:'none', fontFamily:FONT,
+          background: this.state.econScope===s.key?T.accent:T.surfaceAlt, color: this.state.econScope===s.key?'#fff':T.textSecondary } })),
+      showEconHouse: this.state.econScope==='house'||this.state.econScope==='zone'||this.state.econScope==='pen',
+      showEconZone: this.state.econScope==='zone'||this.state.econScope==='pen', showEconPen: this.state.econScope==='pen',
+      econHouseOptions, econZoneOptions, econPenOptions, econCycleOptions,
+      econHouseRef: (el) => { if(el) el.value = this.state.econHouseId; }, econZoneRef: (el) => { if(el) el.value = this.state.econZoneId; },
+      econPenRef: (el) => { if(el) el.value = this.state.econPenId; }, econCycleRef: (el) => { if(el) el.value = this.state.econCycleId; },
+      econCategoryRef: (el) => { if(el) el.value = this.state.econCategory; },
+      openAddCost: () => this.openEconPanel('cost'), openAddRevenue: () => this.openEconPanel('revenue'),
+      closeEconPanel: this.closeEconPanel, onChangeEconCategory: this.onChangeEconCategory, onChangeEconAmount: this.onChangeEconAmount,
+      onChangeEconDate: this.onChangeEconDate, onChangeEconDescription: this.onChangeEconDescription, onChangeEconHouse: this.onChangeEconHouse,
+      onChangeEconZone: this.onChangeEconZone, onChangeEconPen: this.onChangeEconPen, onChangeEconCycle: this.onChangeEconCycle, submitEconEntry: this.submitEconEntry,
+      taskCards, taskCount: taskCards.length,
+      recurringPens, hasRecurringPens: recurringPens.length>0, noRecurringPens: recurringPens.length===0,
+      taskFilters: (typeof taskFilters !== 'undefined') ? taskFilters : {statusOptions:[],decisionOptions:[],assigneeOptions:[],statusRef:()=>{},decisionRef:()=>{},assigneeRef:()=>{},onChangeStatus:()=>{},onChangeDecision:()=>{},onChangeAssignee:()=>{}},
+      hasTasks: taskCards.length>0, noTasks: taskCards.length===0,
+      taskPanelOpen: this.state.taskPanelOpen, taskTitle: this.state.taskTitle, taskDescription: this.state.taskDescription,
+      taskDueAt: this.state.taskDueAt, taskPanelAssigneeRef, taskPanelStaffOptions,
+      closeTaskPanel: this.closeTaskPanel, onChangeTaskTitle: this.onChangeTaskTitle, onChangeTaskDescription: this.onChangeTaskDescription,
+      onChangeTaskAssignee: this.onChangeTaskAssignee, onChangeTaskDue: this.onChangeTaskDue, submitCreateTask: this.submitCreateTask,
+      obsPanelOpen, obsPanelTaskLabel, obsCategoryRef, obsCapturedByRef, obsNotes: this.state.obsNotes,
+      obsCategoryOptions: OBSERVATION_CATEGORIES, obsStaffOptions: [{staffId:'',name:'Unspecified'}].concat(this.state.staff),
+      closeObservationPanel: this.closeObservationPanel, onChangeObsCategory: this.onChangeObsCategory,
+      onChangeObsNotes: this.onChangeObsNotes, onChangeObsCapturedBy: this.onChangeObsCapturedBy, submitObservation: this.submitObservation,
+      envRollup, envSensorCards, showEnvDetail: !!envDetail, envDetail, closeEnvDetail: this.closeEnvDetail,
+      screenTitle: screen==='overview' ? 'Farm Overview' : screen==='map' ? 'Farm Map' : screen==='environment' ? 'Environment' : screen==='tasks' ? 'Tasks' : screen==='economics' ? 'Economics' : (selectedCage ? selectedCage.fullId : 'Pen Intelligence'),
+      themeLabelText: theme==='light' ? 'Light theme' : 'Dark theme',
+      toggleTheme: this.toggleTheme, openSim: this.openSim, closeSim: this.closeSim,
+      goToMap: this.goToMap, closeContext: this.closeContext,
+      metricCards, mapHouseBoxes, mapZoneBoxes, legendItems, perf,
+      hasAlerts: attentionCages>0, noAlerts: attentionCages===0, overviewAlerts,
+      hierarchyHouses, layerOptions, activeLayerLabel,
+      mapZoneBoxesDetailed, mapCageBoxes, mapSensorDots,
+      showZonePanel: !!selectedZone, selectedZone,
+      selectedCage, cageTrends,
+      simOpen: this.state.simOpen, simTargetZone: this.state.simTargetZone, onChangeTargetZone: this.onChangeTargetZone,
+      zoneOptions, scenarioOptions, speedOptions, runScenario: this.applyScenario, resetSim: this.resetSim, setSelectRef: this.setSelectRef,
+      popPanelOpen: this.state.popPanelOpen, popPanelPenLabel, popModeOptions, popDirectionOptions, popReasonOptions,
+      isPopEventMode: this.state.popPanelMode==='event', isPopCountMode: this.state.popPanelMode==='count',
+      popReasonCode: this.state.popReasonCode, popQuantity: this.state.popQuantity, popNotes: this.state.popNotes, popCountValue: this.state.popCountValue,
+      openPopPanel: this.openPopPanel, closePopPanel: this.closePopPanel, setReasonSelectRef: this.setReasonSelectRef,
+      onChangePopReason: this.onChangePopReason, onChangePopQuantity: this.onChangePopQuantity, onChangePopNotes: this.onChangePopNotes, onChangePopCount: this.onChangePopCount,
+      submitPopEvent: this.submitPopEvent, submitPopCount: this.submitPopCount,
+      penLayerOptions: [
+        {key:'grid', label:'Spatial Grid'}, {key:'sensors', label:'Sensors'}, {key:'population', label:'Population'},
+        {key:'environment', label:'Environment'}, {key:'activity', label:'Activity'}, {key:'alerts', label:'Alerts'},
+      ].map(l => ({
+        label:l.label, onClick: () => this.setPenLayer(l.key),
+        style:{fontSize:'12px', fontWeight:600, padding:'7px 13px', borderRadius:'7px', cursor:'pointer',
+          background: this.state.penLayer===l.key ? T.accent : T.surface, color: this.state.penLayer===l.key ? '#fff' : T.textSecondary,
+          border:'1px solid ' + (this.state.penLayer===l.key ? T.accent : T.border), appearance:'none', fontFamily:FONT},
+        pressed: this.state.penLayer===l.key,
+      })),
+    };
+  }
+}
+
+</script>
+</body>
+</html>

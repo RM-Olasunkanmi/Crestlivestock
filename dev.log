@@ -1,0 +1,13 @@
+
+> crest-livestock@0.1.0 dev
+> next dev --hostname 127.0.0.1
+
+▲ Next.js 16.3.5 (Turbopack)
+- Local:         http://127.0.0.1:3000
+- Network:       http://127.0.0.1:3000
+- Environments: .env.local
+✓ Ready in 1924ms
+✓ Running next.config.ts took 380ms
+
+ GET /api/health 200 in 4.2s (next.js: 2.4s, application-code: 1826ms)
+[?25h
