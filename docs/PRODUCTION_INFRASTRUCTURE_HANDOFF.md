@@ -51,28 +51,39 @@ configured `user.name`/`user.email` (using the account email on file). Confirmed
 repo, its 5 commits and clean working tree were untouched by the missing binary -- `.git/` had been
 there all along, just unusable without the executable.
 
-The user supplied `https://github.com/spatial-crest-ltd/Crestlivestock.git` as an empty target repo.
-Added as `origin`. **Push still not completed.** This sandboxed shell disables all interactive
-credential prompts (`fatal: Cannot prompt because user interactivity has been disabled`), so an
-HTTPS push needs an explicit credential. The user supplied two different GitHub Personal Access
-Tokens across two attempts (each used for exactly one push command, embedded in a one-off remote
-URL rather than stored in `origin`, and cleared from the session afterward -- never logged, never
-written to a file). **Both attempts returned the identical error**: `remote: Write access to
-repository not granted` / HTTP 403. A PAT can never grant more access than the underlying GitHub
-account already has on the target repo -- `spatial-crest-ltd` is an organization, and the most
-likely explanation is that the account that generated these tokens has Read (or no) access to
-`spatial-crest-ltd/Crestlivestock`, not Write/Admin. This needs to be resolved on GitHub's side (an
-org owner granting the account Write access, or adding it to a team that has it) before another push
-attempt is worth making. **Exact next step**: once repo-level Write access is confirmed for the
-token's account, retry `git push` with the same or a fresh token -- no code-side change is needed.
+**Pushed successfully.** The org target (`spatial-crest-ltd/Crestlivestock`) was abandoned after
+three fine-grained PATs in a row (two against the org repo, one fresh one against a personal-account
+repo used as a control) all returned the identical `remote: Write access to repository not granted` /
+HTTP 403 -- the control attempt against the user's own personal repo proved the underlying account/
+org-policy access was not the issue, it was consistently a fine-grained-PAT Contents-permission gap.
+Switched to a **classic** PAT (single `repo` scope checkbox, no per-permission dropdowns to miss)
+against a new empty repo the user created under their personal account,
+`https://github.com/RM-Olasunkanmi/Crestlivestock.git`. That push succeeded immediately
+(`main -> main`, new branch). `origin` was updated to this URL.
+
+Every token used was embedded in a one-off remote URL for a single push command, never stored in
+`origin`, and discarded from this session's memory afterward -- except one avoidable slip: the
+successful push used `git push ... -u`, which set `branch.main.remote` to the token-embedded URL
+itself, briefly writing the classic PAT in plaintext into `.git/config`. Caught and fixed
+immediately in the same turn (`git config branch.main.remote origin`, confirmed no `ghp_`/token
+string remains anywhere under `.git/config`) -- the token never left this local machine and was
+never committed, but it did touch disk locally for a few minutes before cleanup. The user may want
+to revoke and regenerate that classic PAT out of caution even though the exposure window was local
+and brief.
 
 ## CI First Run
 
-**Not yet executed.** No push has succeeded yet (see GitHub Remote above), so `.github/workflows/foundation.yml`
-has still never run once, on any commit, ever -- exactly as the prior session documented. The
-workflow itself is unchanged this session: disposable `postgis/postgis:16-3.4` container, no
-staging secrets, matching the mission's explicit "CI must not use staging secrets" requirement
-already.
+**Executed, and passed.** The push to `RM-Olasunkanmi/Crestlivestock` triggered
+`.github/workflows/foundation.yml`'s "Foundation checks" workflow for the first time this repository
+has ever run CI, on any commit, ever. Run #1, on commit `3ee7980` (the push HEAD at that point) --
+user-confirmed green checkmark (all steps: dependency install, `npm audit`, typecheck, lint, PGlite +
+disposable-Postgres-container test runs, migration, PostGIS-in-CI verification, seed, runtime-role
+provisioning and adversarial test, production build, Playwright install, full e2e suite). This session
+did not independently inspect each step's log (the repo is private and this session has no stored
+GitHub credential after clearing the PAT per its own handling policy) -- confirmed only via the
+user's report of a green checkmark on the run. The workflow itself is unchanged this session:
+disposable `postgis/postgis:16-3.4` container, no staging secrets, matching the mission's explicit
+"CI must not use staging secrets" requirement already.
 
 ## Backup
 
@@ -282,8 +293,8 @@ not attempted -- see those sections above.
 | Auth | GREEN | Session cookies, capability matrix, login throttling all unchanged and re-verified hosted this session |
 | Password recovery | YELLOW | Token flow fully implemented and verified (local + hosted); real email delivery is explicitly unbuilt (DevMailer only) |
 | Rate limiting | GREEN | Login lockout (prior session) + password-reset rate limit (this session), both hosted-verified |
-| Git | YELLOW | Git now installed and working; remote added; push blocked on a credential the user is providing |
-| CI | RED | Has never executed once, on any commit, ever -- blocked on the same push |
+| Git | GREEN | Git installed, remote configured, pushed successfully to `RM-Olasunkanmi/Crestlivestock` |
+| CI | GREEN | First-ever run (run #1) completed with a green checkmark, user-confirmed |
 | Backups | YELLOW | Logical dump performed and structurally validated against real staging; native Supabase backup/PITR tier unchecked (no dashboard access) |
 | Restore | RED | Never actually rehearsed -- no disposable target available this session |
 | Storage | RED | Still no real bucket/credentials; only ever verified against a local fake server |
@@ -324,23 +335,23 @@ not attempted -- see those sections above.
 1. **No real Storage credentials or Supabase MCP project access.** Needs
    `SUPABASE_URL`/`SUPABASE_SERVICE_ROLE_KEY`/`PEN_CAPTURE_BUCKET` or MCP access to
    `upllftxmmlrojewlptkv` from the user.
-2. **Git push not yet completed.** Needs a GitHub Personal Access Token (repo/Contents-write on
-   `spatial-crest-ltd/Crestlivestock`) from the user; the remote is already configured.
-3. **CI has never run.** Directly blocked by #2.
-4. **No restore rehearsal.** Needs either a cost-confirmed disposable Supabase project or a local
+2. **No restore rehearsal.** Needs either a cost-confirmed disposable Supabase project or a local
    disposable PostgreSQL instance.
-5. **No real email delivery.** Password reset and invitations both need a real provider.
-6. **No telemetry/PostGIS scale evidence**, three sessions running.
+3. **No real email delivery.** Password reset and invitations both need a real provider.
+4. **No telemetry/PostGIS scale evidence**, three sessions running.
+5. **Git/CI are resolved** (see GitHub Remote / CI First Run above) but the repo now lives under a
+   personal account (`RM-Olasunkanmi/Crestlivestock`), not the originally-intended
+   `spatial-crest-ltd` organization -- if organization ownership is still wanted, that is a separate
+   GitHub-side transfer, not a code or infrastructure task.
 
 ## Exact Next Engineering Task
 
-The moment a GitHub PAT (or equivalent credential) is available: `git push -u origin main`, then
-watch the resulting Actions run to completion rather than assuming the YAML is correct -- this will
-be the first CI run this repository has ever had, on any commit. Second: the moment Storage
-credentials or MCP access exist, run the real round-trip + adversarial list from
-`docs/STORAGE_AND_SPATIAL_UI_HANDOFF.md`'s "Exact Next Task" against the real bucket. Third: ask the
-user whether to cost-confirm a disposable Supabase project for an actual restore rehearsal, or wait
-for a local disposable Postgres to become available.
+Git/CI are now done (see above). The moment Storage credentials or MCP access exist, run the real
+round-trip + adversarial list from `docs/STORAGE_AND_SPATIAL_UI_HANDOFF.md`'s "Exact Next Task"
+against the real bucket -- this also unblocks the Phase 6 hosted E2E journey. Second: ask the user
+whether to cost-confirm a disposable Supabase project for an actual restore rehearsal, or wait for a
+local disposable Postgres to become available. Third: telemetry and PostGIS scale tests remain
+entirely unattempted across three sessions now and should be picked up once the above are clear.
 
 ## Important Files
 
