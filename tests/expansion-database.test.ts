@@ -112,6 +112,27 @@ it('GIS preserves provenance, rejects malformed direct SQL and isolates tenants'
  await expect(db.query('UPDATE farm_geo_features SET geometry=$1 WHERE id=$2',[JSON.stringify({type:'Point',coordinates:[1,2]}),r.id])).rejects.toThrow();
  await expect(db.query("INSERT INTO farm_geo_features(id,organization_id,farm_id,name,feature_type,geometry,source,acquired_at,capture_method,created_by_user_id) VALUES($1,$2,$3,'Bad','water_source','{}','Test',now(),'manual',$4)",[crypto.randomUUID(),f.owner.organizationId,f.farm.id,f.owner.userId])).rejects.toThrow();
 });
+it('spatial repository computes extent, containment and nearest-feature queries (PostGIS or JS fallback, same answers)',async()=>{
+ const f=await fixture();const geo=new GeographyService(db,f.owner.organizationId,f.owner.userId);
+ const boundary:[number,number][]=[[10,10],[10,20],[20,20],[20,10],[10,10]];
+ await geo.record({id:crypto.randomUUID(),...f.scope,zoneId:null,penId:null,name:'Farm edge',featureType:'farm_boundary',geometry:{type:'Polygon',coordinates:[boundary]},srid:4326,source:'Survey fixture',acquiredAt:new Date().toISOString(),captureMethod:'GNSS field survey',accuracyM:null});
+ const near=await geo.record({id:crypto.randomUUID(),...f.scope,name:'Water point',featureType:'water_source',geometry:{type:'Point',coordinates:[15,15]},srid:4326,source:'Survey fixture',acquiredAt:new Date().toISOString(),captureMethod:'GNSS field survey',accuracyM:null});
+ const far=await geo.record({id:crypto.randomUUID(),...f.scope,name:'Far hazard',featureType:'hazard',geometry:{type:'Point',coordinates:[19.9,19.9]},srid:4326,source:'Survey fixture',acquiredAt:new Date().toISOString(),captureMethod:'GNSS field survey',accuracyM:null});
+
+ expect(await geo.extentOfFarm(f.farm.id)).toEqual({minLon:10,minLat:10,maxLon:20,maxLat:20});
+ expect(await geo.extentOfFarm(crypto.randomUUID())).toBeNull();
+
+ const inside=await geo.withinFarmBoundary(f.farm.id,[15,15]);
+ expect(inside).toHaveLength(1);expect(inside[0].feature_type).toBe('farm_boundary');
+ expect(await geo.withinFarmBoundary(f.farm.id,[0,0])).toEqual([]);
+
+ const nearest=await geo.nearestFeatures(f.farm.id,[15,15],5);
+ expect(nearest.map(n=>n.id)).toEqual([near.id,far.id]);
+ expect(nearest[0].distanceM).toBe(0);expect(nearest[1].distanceM).toBeGreaterThan(0);
+ expect(await geo.nearestFeatures(f.farm.id,[15,15],1)).toHaveLength(1);
+
+ expect(await geo.countByType(f.farm.id)).toEqual({farm_boundary:1,water_source:1,hazard:1});
+});
 it('mixed species are excluded from cycle snapshots and cancellation freezes metrics',async()=>{
  const f=await fixture();await f.livestock.createPen({name:'Pigs',code:'PIG',zoneId:f.zone.id,species:'Pig'});
  const c=await f.cycles.create({...f.input,penId:null,zoneId:null});const active=await f.cycles.transition({id:c.id,status:'active',note:''});expect(active.opening_evidence?.pens).toHaveLength(1);expect(typeof active.opening_evidence?.pens[0].version).toBe('string');

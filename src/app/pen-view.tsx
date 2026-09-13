@@ -1,11 +1,12 @@
 import type { LivestockService } from "../server/livestock";
 import Link from "next/link";
 import { RecordForm } from "./record-form";
+import { CaptureGallery, type CaptureView } from "./capture-gallery";
 import { Breadcrumb, Empty, formatDate, Heading } from "./view-components";
 
 type PenViewData = Awaited<ReturnType<LivestockService["pen"]>>;
 
-export function PenView({ data, now, canWriteEvidence = true }: { data: PenViewData; now: string; canWriteEvidence?: boolean }) {
+export function PenView({ data, now, canWriteEvidence = true, captures, canUploadCaptures = true }: { data: PenViewData; now: string; canWriteEvidence?: boolean; captures?: CaptureView[]; canUploadCaptures?: boolean }) {
   const { farm, zone, pen, expected, events, counts } = data;
   const latest = counts[0];
   const variance = latest ? latest.observed_count - Number(latest.expected_at_recording) : undefined;
@@ -91,5 +92,6 @@ export function PenView({ data, now, canWriteEvidence = true }: { data: PenViewD
         {!counts.length && <Empty>No physical counts recorded.</Empty>}
       </section>
     </div>
+    {captures !== undefined && <CaptureGallery penId={pen.id} captures={captures} canUpload={canUploadCaptures} />}
   </>;
 }

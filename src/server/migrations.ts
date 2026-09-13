@@ -22,15 +22,26 @@ export async function migrate(db: Database) {
     }
   });
 }
-// Migration SQL uses $$ function bodies, line comments and single-quoted literals.
+// Migration SQL uses $$ (or named $tag$) function/DO bodies, line comments and single-quoted
+// literals. A named tag only closes on its own exact tag reappearing -- matching real Postgres
+// dollar-quoting semantics -- so a DO $outer$ ... $outer$ block may itself contain nested,
+// differently- (or identically-)tagged bodies such as a CREATE FUNCTION ... AS $$ ... $$ without
+// the outer boundary being mistaken for closed.
 export function splitSql(sql: string): string[] {
-  const statements: string[] = []; let start = 0; let quoted = false; let dollar = false; let comment = false;
+  const statements: string[] = []; let start = 0; let quoted = false; let dollarTag: string | null = null; let comment = false;
   for (let i = 0; i < sql.length; i++) {
     if (comment) { if (sql[i] === "\n") comment = false; continue; }
-    if (!quoted && !dollar && sql.slice(i, i + 2) === "--") { comment = true; i++; continue; }
-    if (!quoted && sql.slice(i, i + 2) === "$$") { dollar = !dollar; i++; continue; }
-    if (!dollar && sql[i] === "'") { if (quoted && sql[i+1] === "'") { i++; continue; } quoted = !quoted; }
-    if (!quoted && !dollar && sql[i] === ";") { statements.push(sql.slice(start, i)); start = i + 1; }
+    if (!quoted && !dollarTag && sql.slice(i, i + 2) === "--") { comment = true; i++; continue; }
+    if (!quoted) {
+      if (dollarTag) {
+        if (sql.slice(i, i + dollarTag.length) === dollarTag) { i += dollarTag.length - 1; dollarTag = null; continue; }
+      } else {
+        const tagMatch = /^\$([a-zA-Z_][a-zA-Z0-9_]*)?\$/.exec(sql.slice(i));
+        if (tagMatch) { dollarTag = tagMatch[0]; i += dollarTag.length - 1; continue; }
+      }
+    }
+    if (!dollarTag && sql[i] === "'") { if (quoted && sql[i+1] === "'") { i++; continue; } quoted = !quoted; }
+    if (!quoted && !dollarTag && sql[i] === ";") { statements.push(sql.slice(start, i)); start = i + 1; }
   }
   if (sql.slice(start).trim()) statements.push(sql.slice(start));
   return statements.filter(s => s.trim());

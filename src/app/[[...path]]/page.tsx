@@ -5,6 +5,9 @@ import { resolveContext } from "../../server/context";
 import { database } from "../../server/database";
 import { DomainError } from "../../server/livestock";
 import { TaskService } from "../../server/tasks";
+import { CaptureService } from "../../server/captures";
+import { StorageConfigError } from "../../server/capture-storage";
+import type { CaptureView } from "../capture-gallery";
 import { roleHasCapability } from "../../domain/auth";
 import { PenView } from "../pen-view";
 import { RecordForm } from "../record-form";
@@ -108,7 +111,14 @@ export default async function Page({ params, searchParams }: PageProps) {
       </div>
     </>;
   } else {
-    content = <PenView data={await load(service.pen(path[1]))} now={now} canWriteEvidence={canWriteEvidence} />;
+    const penId = path[1];
+    const captureService = new CaptureService(database(), context.membership.organizationId, context.membership.userId);
+    const captureRows = await captureService.list(penId).catch(() => []);
+    const captures: CaptureView[] = await Promise.all(captureRows.map(async c => {
+      try { return { capture_id: c.capture_id, capture_type: c.capture_type, viewpoint: c.viewpoint, notes: c.notes, captured_at: String(c.captured_at), url: await captureService.resolveViewUrl(c.capture_id), urlError: null }; }
+      catch (error) { return { capture_id: c.capture_id, capture_type: c.capture_type, viewpoint: c.viewpoint, notes: c.notes, captured_at: String(c.captured_at), url: null, urlError: error instanceof StorageConfigError ? error.message : "Unable to load this photo right now." }; }
+    }));
+    content = <PenView data={await load(service.pen(penId))} now={now} canWriteEvidence={canWriteEvidence} captures={captures} canUploadCaptures={canWriteEvidence} />;
   }
 
   return <>
