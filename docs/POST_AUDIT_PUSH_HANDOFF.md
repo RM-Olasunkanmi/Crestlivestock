@@ -359,16 +359,22 @@ file only), so it is included in the same `git push origin main` as the 8 review
 
 ## Origin/Main State
 
-Post-push `git log --oneline --decorate -8` (local `main` and `origin/main` aligned at the same
-tip). Resulting HEAD SHA: see the commit that follows this document in `git log` (the handoff-doc
-commit itself, on top of `6841dcc`). `git status` after push: working tree clean, `main` up to date
-with `origin/main` (no "ahead"/"behind" divergence).
+Resulting HEAD SHA: `5b87299` (the handoff-doc commit, on top of `6841dcc`). Post-push
+`git log --oneline --decorate -10` confirms `main` and `origin/main` both point at `5b87299`.
+`git status` after push: working tree clean, "Your branch is up to date with 'origin/main'." — no
+"ahead"/"behind" divergence.
 
 ## CI Status
 
-`.github/workflows/` was checked for existing workflows before reporting status here; see the
-result reported alongside this document (workflow name, run status, and commit SHA if `gh` access
-was available, otherwise **PENDING** or **UNVERIFIED** as appropriate — not fabricated).
+`.github/workflows/foundation.yml` exists in the repo, so a workflow should trigger on this push.
+The `gh` CLI is **not installed/available** in this execution environment (`which gh` /
+`gh auth status` both failed with "command not found"), so the actual run status, workflow name
+result, and commit SHA it ran against could not be checked from here.
+
+**UNVERIFIED** — not fabricated, not waited on. The user should check the Actions tab at
+`https://github.com/RM-Olasunkanmi/Crestlivestock/actions` (or run `gh run list`/`gh run view`
+themselves with `gh` installed and authenticated) to confirm the run against commit `5b87299`
+succeeded.
 
 ## Remaining Product Decisions
 
