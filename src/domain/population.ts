@@ -40,6 +40,13 @@ export const hierarchySchema = z.object({
   name: z.string().trim().min(1).max(120), code: z.string().regex(/^[A-Z0-9_-]{1,32}$/),
   description: z.string().trim().max(2000).optional(),
 });
-export const farmSchema = hierarchySchema.extend({ status: z.enum(["active", "inactive"]).default("active") }).strict();
+const optionalLocationField = z.string().trim().max(120).optional();
+export const farmSchema = hierarchySchema.extend({
+  status: z.enum(["active", "inactive"]).default("active"),
+  // Administrative geography (docs/PRODUCT_CONSTITUTION.md #3, #9): all optional, all completable
+  // later. Deliberately distinct from farm_geo_features' WGS84 geometry -- see migration 015.
+  country: optionalLocationField, adminRegion: optionalLocationField,
+  adminDistrict: optionalLocationField, locality: optionalLocationField,
+}).strict();
 export const zoneSchema = hierarchySchema.extend({ farmId: idSchema }).strict();
 export const penSchema = hierarchySchema.omit({ description: true }).extend({ zoneId: idSchema, capacity: z.number().int().positive().max(2147483647).optional(), species: z.string().trim().min(1).max(80), status: z.enum(["active", "inactive"]).default("active") }).strict();

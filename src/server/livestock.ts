@@ -3,7 +3,7 @@ import { canManageMembership, inviteSchema, membershipUpdateSchema, roleHasCapab
 import type { Database, Sql } from "./database";
 
 export type Entity = { id: string; name: string; code: string; organization_id: string };
-export type Farm = Entity & { status: string; description: string | null };
+export type Farm = Entity & { status: string; description: string | null; country: string | null; admin_region: string | null; admin_district: string | null; locality: string | null; livestock_species: string[]; automation_level: string };
 export type Zone = Entity & { farm_id: string; description: string | null };
 export type Pen = Entity & { zone_id: string; species: string; capacity: number | null; status: string };
 export type PopulationEvent = { id: string; sequence: string; event_type: EventType; quantity: number; occurred_at: Date; recorded_at: Date; note: string | null; source: string; observation_id: string | null; created_by_user_id: string | null };
@@ -28,6 +28,7 @@ export class LivestockService {
       if (snapshot) await tx.query("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY");
       await tx.query("SET LOCAL ROLE crest_app");
       await tx.query("SELECT set_config('crest.organization_id', $1, true)", [this.organizationId]);
+      await tx.query("SELECT set_config('crest.user_id', $1, true)", [this.actorUserId ?? ""]);
       if (this.actorUserId) {
         const [member] = await tx.query<{role:Role}>(`SELECT role FROM organization_memberships WHERE organization_id=$1 AND user_id=$2 AND status='active'${snapshot ? '' : ' FOR SHARE'}`, [this.organizationId,this.actorUserId]);
         if (!member || member.role !== this.actorRole) throw new AuthorizationError("Membership changed or is no longer active. Refresh before continuing.");
@@ -71,7 +72,7 @@ export class LivestockService {
   async createFarm(input: unknown) {
     this.requireCapability("hierarchy.write");
     const v = farmSchema.parse(input);
-    return this.scoped(async tx => (await tx.query<Farm>("INSERT INTO farms(organization_id,name,code,description,status,created_by_user_id) VALUES ($1,$2,$3,$4,$5,$6) RETURNING *", [this.organizationId,v.name,v.code,v.description ?? null,v.status,this.actorUserId ?? null]))[0]);
+    return this.scoped(async tx => (await tx.query<Farm>("INSERT INTO farms(organization_id,name,code,description,status,country,admin_region,admin_district,locality,created_by_user_id) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING *", [this.organizationId,v.name,v.code,v.description ?? null,v.status,v.country ?? null,v.adminRegion ?? null,v.adminDistrict ?? null,v.locality ?? null,this.actorUserId ?? null]))[0]);
   }
   async createZone(input: unknown) {
     this.requireCapability("hierarchy.write");

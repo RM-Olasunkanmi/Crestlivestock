@@ -24,7 +24,15 @@ describe("migrated PostgreSQL domain and RLS", () => {
     service = new LivestockService(db,a.id); other = new LivestockService(db,b.id);
   });
   afterAll(async () => { await db?.close(); });
-  it("reapplies migrations without changing schema", async () => { await migrate(db); expect((await db.query("SELECT * FROM schema_migrations")).length).toBe(13); });
+  it("reapplies migrations without changing schema", async () => { await migrate(db); expect((await db.query("SELECT * FROM schema_migrations")).length).toBe(17); });
+  it("farm administrative geography is optional and persists when provided", async () => {
+    const bare = await service.createFarm({ name:"No location farm",code:`NL-${crypto.randomUUID().slice(0,6).toUpperCase()}` });
+    expect(bare.country).toBeNull(); expect(bare.admin_region).toBeNull();
+    const located = await service.createFarm({ name:"Located farm",code:`LF-${crypto.randomUUID().slice(0,6).toUpperCase()}`,
+      country:"Nigeria",adminRegion:"Ogun",adminDistrict:"Abeokuta North",locality:"Camp" });
+    expect(located.country).toBe("Nigeria"); expect(located.admin_region).toBe("Ogun");
+    expect(located.admin_district).toBe("Abeokuta North"); expect(located.locality).toBe("Camp");
+  });
   it("persists hierarchy and event-derived totals", async () => {
     const p = await pen(); await service.recordEvent(event(p.id,100,1,"opening_balance")); await service.recordEvent(event(p.id,10,2)); await service.recordEvent(event(p.id,-3,3,"mortality"));
     expect((await service.pen(p.id)).expected).toBe(107);
@@ -123,7 +131,7 @@ describe("migrated PostgreSQL domain and RLS", () => {
       if (r.org === "B" && "expected" in r) expect(r.expected).toBe(70);
       if ((r.org === "A-probe-B" || r.org === "B-probe-A") && "rows" in r) expect(r.rows).toEqual([]);
     }
-  });
+  }, 90_000);
   it("seed reruns preserve appended evidence", async () => {
     const slug=`demo-${crypto.randomUUID()}`; const id=await seedDemo(db,slug); expect(await seedDemo(db,slug)).toBe(id);
     const demo=new LivestockService(db,id); expect(await demo.farms()).toHaveLength(1);

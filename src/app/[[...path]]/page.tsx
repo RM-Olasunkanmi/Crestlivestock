@@ -13,6 +13,9 @@ import { PenView } from "../pen-view";
 import { RecordForm } from "../record-form";
 import { SaveNotice } from "../save-notice";
 import { OperationsSummary } from "../operations-summary";
+import { FarmProfileService } from "../../server/farm-profile";
+import { FarmProfileForm } from "../farm-profile-form";
+import { resolveSpeciesProfile } from "../../domain/species";
 import { Breadcrumb, Empty, Heading, LocationCard, formatDate } from "../view-components";
 
 export const dynamic = "force-dynamic";
@@ -44,11 +47,14 @@ export default async function Page({ params, searchParams }: PageProps) {
 
   if (!path.length) {
     const farms = await service.farms();
+    const portfolio = canWriteHierarchy ? await new FarmProfileService(database(),context.membership.organizationId,context.membership.userId).portfolio() : [];
     const summary = await new TaskService(database(), context.membership.organizationId, context.membership.userId).summary();
     content = <>
       <Heading eyebrow="OPERATIONAL STRUCTURE" title="Your farms"
         detail="Navigate from farm to pen. Population is derived from recorded events; physical counts remain independent evidence." />
       <OperationsSummary membership={context.membership}/>
+      {canWriteHierarchy && <p><Link className="button-link" href="/setup">Set up a farm · optional guided setup</Link></p>}
+      {!!portfolio.length && <section className="panel"><h2>Organization portfolio</h2><div className="cards">{portfolio.map(f=><article className="card" key={f.id}><h3><Link href={`/farms/${f.id}`}>{f.name}</Link></h3><p>{[f.locality,f.admin_district,f.admin_region,f.country].filter(Boolean).join(" · ")||"Location can be added later"}</p><p>{[...new Set([...f.livestock_species,...f.species_present])].join(" · ")||"Add livestock when ready"}</p><p>{f.expected} expected animals · {f.active_cycles} active cycles</p><p>{f.task_exceptions} overdue / blocked tasks · {f.urgent_observations} urgent observations in 7 days</p></article>)}</div><small>Expected totals combine species; compare production performance within a species. Urgent observations are not resolved-alert counts.</small></section>}
       {summary && <section className="panel dashboard-panel">
         <div className="row"><h2>Field operations</h2><Link className="link-label" href="/tasks">Open tasks →</Link></div>
         <div className="metrics">
@@ -81,6 +87,8 @@ export default async function Page({ params, searchParams }: PageProps) {
       <Heading eyebrow={`${farm.code} / FARM`} title={farm.name}
         detail={farm.description || "Zones organize pens within this farm."} />
       <p><Link href={`/farms/${farm.id}/map`}>Operational farm map →</Link></p>
+      <p>{[farm.admin_district,farm.admin_region,farm.country].filter(Boolean).join(" · ")} · Manual records are available without sensors. <Link href="/environment">Optional monitoring setup →</Link></p>
+      {canWriteHierarchy&&<details className="panel"><summary>Complete or update farm location</summary><FarmProfileForm farmId={farm.id} species={farm.livestock_species} values={{country:farm.country??"",adminRegion:farm.admin_region??"",adminDistrict:farm.admin_district??"",locality:farm.locality??""}}/></details>}
       <div className={`workspace${canWriteHierarchy ? "" : " single"}`}>
         <section>
           <h2>Zones <span className="muted">{zones.length}</span></h2>
@@ -103,7 +111,7 @@ export default async function Page({ params, searchParams }: PageProps) {
           <h2>Pens <span className="muted">{pens.length}</span></h2>
           <div className="cards">{pens.map(pen => <LocationCard key={pen.id}
             href={`/pens/${pen.id}`} code={`${pen.code} · ${pen.status}`} name={pen.name}
-            detail={`${pen.species} · Capacity ${pen.capacity ?? "not set"}`} action="Open pen intelligence" />)}</div>
+            detail={`${pen.species} · ${resolveSpeciesProfile(pen.species).areaLabel} · Capacity ${pen.capacity ?? "not set"}`} action={`Open ${resolveSpeciesProfile(pen.species).groupLabel.toLowerCase()} records`} />)}</div>
           {!pens.length && <Empty>No pens yet.</Empty>}
         </section>
         {canWriteHierarchy && <section className="panel"><h2>Create pen</h2>

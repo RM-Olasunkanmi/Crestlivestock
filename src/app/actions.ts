@@ -14,7 +14,7 @@ export async function saveRecord(kind: string, parentId: string, _state: SaveSta
   const text = (key: string) => { const value = data.get(key); return typeof value === "string" ? value : ""; };
   const number = (key: string) => text(key).trim() === "" ? NaN : Number(text(key));
   const time = (key: string) => { const value=text(key); return value.endsWith("Z") ? value : `${value}Z`; };
-  const values = Object.fromEntries(["name","code","description","species","capacity","eventType","quantity","occurredAt","observedCount","observedAt","note","source"].map(key => [key, text(key)]));
+  const values = Object.fromEntries(["name","code","description","species","capacity","eventType","quantity","occurredAt","observedCount","observedAt","note","source","country","adminRegion","adminDistrict","locality"].map(key => [key, text(key)]));
   const fail = (error: string): SaveState => ({ error, values, attempt: (_state.attempt ?? 0) + 1 });
   try {
     const context = await resolveContext();
@@ -24,7 +24,9 @@ export async function saveRecord(kind: string, parentId: string, _state: SaveSta
     if (!roleHasCapability(context.role, required)) throw new AuthError(`Role '${context.role}' cannot perform this action`);
     const base = { name:text("name"),code:text("code") };
     if (action === "farm") {
-      const farm = await service.createFarm({...base,description:text("description"),status:"active"}); destination=`/farms/${farm.id}`;
+      const farm = await service.createFarm({...base,description:text("description"),status:"active",
+        country:text("country")||undefined,adminRegion:text("adminRegion")||undefined,
+        adminDistrict:text("adminDistrict")||undefined,locality:text("locality")||undefined}); destination=`/farms/${farm.id}`;
     } else if (action === "zone") {
       const zone = await service.createZone({...base,farmId:parentId,description:text("description")}); destination=`/zones/${zone.id}`;
     } else if (action === "pen") {

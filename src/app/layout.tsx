@@ -13,8 +13,8 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <Link href="/">Farms</Link>
         {user && <Link href="/tasks">Tasks</Link>}
         {user && <Link href="/cycles">Production</Link>}
-        {user && <Link href="/economics">Economics</Link>}
-        {user && <Link href="/environment">Environment</Link>}
+        {user && <Link href="/economics">Money</Link>}
+        {user && <Link href="/environment">Monitoring</Link>}
         {user && <Link href="/organizations">Organizations</Link>}
         {user && <Link href="/organizations/members">Members</Link>}
       </nav>

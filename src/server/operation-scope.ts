@@ -11,6 +11,7 @@ export class OperationScope {
     return this.db.transaction(async tx => {
       await tx.query("SET LOCAL ROLE crest_app");
       await tx.query("SELECT set_config('crest.organization_id',$1,true)", [this.organizationId]);
+      await tx.query("SELECT set_config('crest.user_id',$1,true)", [this.userId]);
       const [m] = await tx.query<{role: Role}>("SELECT role FROM organization_memberships WHERE organization_id=$1 AND user_id=$2 AND status='active' FOR SHARE", [this.organizationId,this.userId]);
       if (!m || (capability && !roleHasCapability(m.role,capability))) throw new AuthorizationError("Your active membership does not permit this action");
       return work(tx,m.role);

@@ -2,6 +2,8 @@
 
 import { useActionState } from "react";
 import { saveRecord } from "./actions";
+import { FarmLocationFields } from "./farm-location-fields";
+import { speciesProfiles } from "../domain/species";
 
 type Props = {
   kind: "farm" | "zone" | "pen" | "event" | "count";
@@ -28,8 +30,10 @@ export function RecordForm({ kind, parentId = "", requestId, now, reconciliation
           name="code" defaultValue={v.code} required pattern="[A-Z0-9_\-]{1,32}" maxLength={32} placeholder="PEN-A3" />
         <small id={`${requestId}-code-help`}>Uppercase letters, numbers, hyphens or underscores.</small>
         {kind !== "pen" && <label>Description<textarea name="description" defaultValue={v.description} maxLength={2000} /></label>}
+        {kind === "farm" && <FarmLocationFields values={v}/>}
         {kind === "pen" && <>
-          <label>Species<input name="species" defaultValue={v.species} required maxLength={80} placeholder="Chicken / broiler" /></label>
+          <label>Species<input name="species" list={`${requestId}-species`} defaultValue={v.species} required maxLength={80} placeholder="Goat, chicken, cattle…" /></label>
+          <datalist id={`${requestId}-species`}>{speciesProfiles.map(p=><option key={p.key} value={p.key}>{p.label}</option>)}</datalist>
           <label>Capacity (optional)<input name="capacity" defaultValue={v.capacity} type="number" min={1} max={2147483647} step={1} /></label>
         </>}
       </>}

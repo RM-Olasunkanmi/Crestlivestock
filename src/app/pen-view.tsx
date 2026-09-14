@@ -3,11 +3,13 @@ import Link from "next/link";
 import { RecordForm } from "./record-form";
 import { CaptureGallery, type CaptureView } from "./capture-gallery";
 import { Breadcrumb, Empty, formatDate, Heading } from "./view-components";
+import { resolveSpeciesProfile } from "../domain/species";
 
 type PenViewData = Awaited<ReturnType<LivestockService["pen"]>>;
 
 export function PenView({ data, now, canWriteEvidence = true, captures, canUploadCaptures = true }: { data: PenViewData; now: string; canWriteEvidence?: boolean; captures?: CaptureView[]; canUploadCaptures?: boolean }) {
   const { farm, zone, pen, expected, events, counts } = data;
+  const speciesProfile = resolveSpeciesProfile(pen.species);
   const latest = counts[0];
   const variance = latest ? latest.observed_count - Number(latest.expected_at_recording) : undefined;
   const reconciled = latest && events.some(event => event.observation_id === latest.id);
@@ -21,13 +23,14 @@ export function PenView({ data, now, canWriteEvidence = true, captures, canUploa
       { href: `/zones/${zone.id}`, name: zone.name },
       { href: `/pens/${pen.id}`, name: pen.name },
     ]} />
-    <Heading eyebrow={`${pen.code} / PEN INTELLIGENCE`} title={pen.name}
-      detail={`${pen.species} · ${pen.status} · Capacity ${pen.capacity ?? "not set"}`} />
-    <p><Link href={`/pens/${pen.id}/location`}>Pen layout and sensor locations →</Link></p>
+    <Heading eyebrow={`${pen.code} / ${speciesProfile.areaLabel.toUpperCase()} INTELLIGENCE`} title={pen.name}
+      detail={`${pen.species} (${speciesProfile.groupLabel}) · ${pen.status} · Capacity ${pen.capacity ?? "not set"}`} />
+    <p><Link href={`/pens/${pen.id}/location`}>{speciesProfile.areaLabel} layout and sensor locations →</Link></p>
+    <p><Link href={`/pens/${pen.id}/animals`}>{speciesProfile.groupLabel} and optional animal register →</Link> · <Link href="/monitoring/observations">Review automated observations</Link></p>
 
     <div className="metrics">
       <section className="metric">
-        <h2>Expected population</h2><strong data-testid="expected">{expected}</strong>
+        <h2>Expected {speciesProfile.groupLabel.toLowerCase()} size</h2><strong data-testid="expected">{expected}</strong>
         <p>Derived from all ledger events</p>
       </section>
       <section className="metric">
