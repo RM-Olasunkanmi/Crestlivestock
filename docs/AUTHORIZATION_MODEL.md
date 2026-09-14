@@ -74,6 +74,37 @@ A forged/stale organization id in a session cookie cannot grant access: `verifyA
 is queried fresh from the database on every `requireMembership`/`resolveContext` call, and RLS
 still fails closed on any table read/write outside the current `crest.organization_id`.
 
+### DB-level role/capability backstop on population-ledger writes (migration 021)
+
+Until migration 021, the two enforcement points above were both application-layer: RLS enforced
+*tenant* and *farm* scope on `population_events`/`physical_count_observations`, but nothing at the
+database layer independently re-checked the inserting session's *role*, unlike marketplace order
+mutation, listing changes, and mortality-link verification, which all already had a DB-level
+mirror of their role/state rules (`docs/PRODUCT_VISION_ADVERSARIAL_AUDIT.md` High Finding H1).
+
+Migration 021 (`db/migrations/021_population_ledger_capability_backstop.sql`) adds a third,
+independent enforcement point: a `SECURITY DEFINER` function `crest_can_write_evidence(org uuid)`,
+used as an additional `RESTRICTIVE` policy on `INSERT` for both tables, mirroring the existing
+`crest_can_access_farm` pattern from `016_farm_product_profile_and_access.sql`. It looks up the
+inserting session's role fresh from `organization_memberships` using only `crest.user_id` (a
+session variable the server sets, never a client-supplied role claim) and requires the role to be
+one of `owner`/`manager`/`supervisor`/`field_worker` — exactly the `evidence.write` capability's
+role set in `src/domain/auth.ts`, so the DB layer and the TS capability matrix cannot drift apart
+silently. When `crest.user_id` is unset (the DEMO/seed path, which never claims an authenticated
+user and is not reachable by any user-facing request), the policy is permissive, exactly matching
+`LivestockService`'s own DEMO-path behavior described above — this migration closes a gap for
+authenticated callers, it does not add a new restriction to the unauthenticated DEMO path.
+
+This means population-ledger writes are now enforced identically at all three points a real
+request or a bypass attempt could reach: UI-layer check, `LivestockService.requireCapability`, and
+this RLS policy — a raw SQL statement issued as `crest_app` with a forged or missing role claim can
+no longer write ledger evidence it shouldn't be able to, even if it never touches
+`LivestockService` at all. Adversarial tests for all of this live in
+`tests/population-ledger-security.test.ts` (10 cases: role matrix, cross-tenant, cross-farm,
+forged-role, raw-SQL bypass, and append-only immutability) and were run against both the local
+PGlite engine and real hosted Supabase Postgres — see
+`docs/POST_AUDIT_CORRECTIONS_HANDOFF.md`.
+
 ## What is intentionally NOT built yet
 
 - **Email delivery / invite links.** "Add member" (`/organizations/members`) requires the invitee

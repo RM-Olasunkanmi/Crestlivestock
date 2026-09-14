@@ -103,19 +103,23 @@ export default async function Page({ params, searchParams }: PageProps) {
     </>;
   } else if (path[0] === "zones") {
     const { farm, zone, pens } = await load(service.zone(path[1]));
+    // Farms onboarded with a single declared species (docs/PROGRESSIVE_ONBOARDING.md) get
+    // species-aware area terminology here; farms with no declared species (e.g. created directly,
+    // or genuinely multi-species) keep the generic "pen" term rather than guessing.
+    const zoneAreaLabel = farm.livestock_species.length === 1 ? resolveSpeciesProfile(farm.livestock_species[0]).areaLabel : "Pen";
     content = <>
       <Breadcrumb items={[{ href: `/farms/${farm.id}`, name: farm.name }, { href: `/zones/${zone.id}`, name: zone.name }]} />
       <Heading eyebrow={`${zone.code} / ZONE`} title={zone.name}
-        detail="Select a pen to inspect its population ledger and physical counts." />
+        detail={`Select a ${zoneAreaLabel.toLowerCase()} to inspect its population ledger and physical counts.`} />
       <div className={`workspace${canWriteHierarchy ? "" : " single"}`}>
         <section>
-          <h2>Pens <span className="muted">{pens.length}</span></h2>
+          <h2>{zoneAreaLabel}s <span className="muted">{pens.length}</span></h2>
           <div className="cards">{pens.map(pen => <LocationCard key={pen.id}
             href={`/pens/${pen.id}`} code={`${pen.code} · ${pen.status}`} name={pen.name}
             detail={`${pen.species} · ${resolveSpeciesProfile(pen.species).areaLabel} · Capacity ${pen.capacity ?? "not set"}`} action={`Open ${resolveSpeciesProfile(pen.species).groupLabel.toLowerCase()} records`} />)}</div>
-          {!pens.length && <Empty>No pens yet.</Empty>}
+          {!pens.length && <Empty>No {zoneAreaLabel.toLowerCase()}s yet.</Empty>}
         </section>
-        {canWriteHierarchy && <section className="panel"><h2>Create pen</h2>
+        {canWriteHierarchy && <section className="panel"><h2>Create {zoneAreaLabel.toLowerCase()}</h2>
           <RecordForm {...formProps} kind="pen" parentId={zone.id} /></section>}
       </div>
     </>;

@@ -18,6 +18,25 @@ There is no per-species branching (`if species === "chicken"`) scattered through
 labels, group/individual labels, and which products a species may list on the marketplace all
 read from the profile.
 
+**Terminology-leak correction (post `docs/PRODUCT_VISION_ADVERSARIAL_AUDIT.md` Medium Finding
+M1):** the domain layer above was always correctly config-driven, but several UI surfaces
+hardcoded the literal word "Pen"/"pen" instead of reading `areaLabel`, so a goat/cattle/rabbit
+farmer could still see poultry-shaped copy in places. Fixed in this pass (now read from
+`resolveSpeciesProfile(...).areaLabel`): `pen-view.tsx` (already correct pre-audit), the zone-level
+pen/area listing heading and "Create area"/"No areas yet" copy in `src/app/[[...path]]/page.tsx`
+(species-aware only when a farm has exactly one declared `livestock_species`; falls back to the
+generic "Pen" term for farms with none/multiple declared, rather than guessing), and
+`capture-gallery.tsx`'s "{areaLabel} photographs" heading (now takes an `areaLabel` prop from
+`PenView`). **Deliberately left unfixed in this pass** (documented, not silently dropped): the
+pre-species-selection "Create pen"/"Save pen" button in `record-form.tsx` (species isn't known yet
+at that step — the form collects species and the area name together), the generic multi-location
+"Pen (optional)" dropdown label used by task/product/economics/cycle/sensor forms that can span
+multiple species within one zone, and `pen-viewer.tsx`'s "Local pen layout" heading. All three are
+asserted by name in multiple Playwright specs; making them fully dynamic would require either
+client-side species-aware relabeling as the user types (not implemented) or a broader per-zone
+single-species assumption this pass did not want to bake in without product sign-off. See
+`docs/POST_AUDIT_CORRECTIONS_HANDOFF.md` for the full list and reasoning.
+
 ## Species currently supported
 
 - `poultry` — Flock / Bird / House (aliases: chicken, broiler, layer, turkey, duck, quail; group-only, no individual tracking)

@@ -97,6 +97,6 @@ export function PenView({ data, now, canWriteEvidence = true, captures, canUploa
         {!counts.length && <Empty>No physical counts recorded.</Empty>}
       </section>
     </div>
-    {captures !== undefined && <CaptureGallery penId={pen.id} captures={captures} canUpload={canUploadCaptures} />}
+    {captures !== undefined && <CaptureGallery penId={pen.id} captures={captures} canUpload={canUploadCaptures} areaLabel={speciesProfile.areaLabel} />}
   </>;
 }

@@ -6,11 +6,11 @@ import { formatDate } from "./view-components";
 
 export type CaptureView = { capture_id: string; capture_type: string; viewpoint: string; notes: string; captured_at: string; captured_by: string; url: string | null; urlError: string | null };
 
-export function CaptureGallery({ penId, captures, canUpload }: { penId: string; captures: CaptureView[]; canUpload: boolean }) {
+export function CaptureGallery({ penId, captures, canUpload, areaLabel = "Pen" }: { penId: string; captures: CaptureView[]; canUpload: boolean; areaLabel?: string }) {
   const [state, formAction, pending] = useActionState<CaptureFormState, FormData>(uploadCaptureAction, { error: "" });
   return <section className="panel">
-    <h2>Pen photographs</h2>
-    <p className="hint">Reference photos captured in the field — not a reconstruction, just evidence of what this pen looks like.</p>
+    <h2>{areaLabel} photographs</h2>
+    <p className="hint">Reference photos captured in the field — not a reconstruction, just evidence of what this {areaLabel.toLowerCase()} looks like.</p>
     {canUpload && <form action={formAction} className="record-form" aria-busy={pending}>
       <input type="hidden" name="penId" value={penId} />
       <label>Photo
@@ -37,7 +37,7 @@ export function CaptureGallery({ penId, captures, canUpload }: { penId: string; 
         {c.notes && <p>{c.notes}</p>}
         <small>{c.capture_type} · Captured {formatDate(c.captured_at)} by {c.captured_by}</small>
       </article>)}
-      {!captures.length && <p className="hint">No photographs recorded for this pen yet.</p>}
+      {!captures.length && <p className="hint">No photographs recorded for this {areaLabel.toLowerCase()} yet.</p>}
     </div>
   </section>;
 }

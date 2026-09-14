@@ -8,9 +8,13 @@ vision brief is implemented as a single guided form, not seven separate screens.
 One form collects, in order:
 
 1. Farm/site name.
-2. Location — country, state/region, LGA/district (Nigeria gets a seeded LGA list via
-   `src/domain/administrative-geography.ts`; every other country falls back to free-text region
-   entry, so the app is not hardcoded to Nigeria), locality — all **optional**. The hint text
+2. Location — country, state/region, LGA/district, locality — all **optional**. Nigeria gets a
+   seeded **state** list (36 states + FCT, from `src/domain/administrative-geography.ts`). LGA
+   (Local Government Area) selection is **not** seeded — `lgasByState` in that module is
+   deliberately empty pending a verified 774-LGA dataset, so LGA/district entry is free text for
+   every country, Nigeria included (this was previously miscaptioned here as a seeded LGA list;
+   corrected per `docs/PRODUCT_VISION_ADVERSARIAL_AUDIT.md` Medium Finding M3). Every other country
+   falls back to free-text region entry too, so the app is not hardcoded to Nigeria. The hint text
    explicitly says location and boundaries can be completed later ("Map Farm Later").
 2. Species — multi-select checkboxes from `speciesProfiles`, plus a free-text "Other livestock"
    field. Selecting a species adds a starting management area (named with the species'

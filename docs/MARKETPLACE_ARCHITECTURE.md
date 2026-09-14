@@ -45,6 +45,20 @@ availability — no organization id, farm id, pen id, exact coordinates, photos,
 every other read path. This satisfies "do not just disable RLS for public listings" — a narrow
 function stands in for a public read grant.
 
+**`reach` is stored and returned but not enforced (corrected `docs/PROGRESSIVE_ONBOARDING.md`-style
+overstatement, see `docs/PRODUCT_VISION_ADVERSARIAL_AUDIT.md` Medium Finding M4).** The system has
+no concept of a buyer's own location at all — `discover()`'s `country`/`region` parameters are
+search filters the buyer chooses, not a verified buyer location — so there is nothing honest to
+filter `reach` against without adding a new buyer-location feature, which is out of scope for a
+correction pass. Decision: **Option B (hide, don't fake-enforce).** The seller-facing "Market
+reach" picker has been removed from `src/app/marketplace/new/page.tsx`; `reach` now defaults to
+`"national"` server-side (`src/domain/marketplace.ts`) so no seller is shown a control that implies
+an audience restriction the system cannot honor. The `reach` column and its value in
+`discover_livestock_listings`'s return row are both kept for schema/API compatibility (existing
+listings, the `marketplace-database.test.ts` fixture, and any future real implementation), but nothing
+in the current UI claims it does anything. If buyer-location-aware `reach` enforcement is wanted
+later, it needs a real buyer-location input first — that is a feature addition, not a bug fix.
+
 ## Orders / enquiries
 
 `marketplace_orders` uses `request_livestock_order(...)`, another `SECURITY DEFINER` function, so
