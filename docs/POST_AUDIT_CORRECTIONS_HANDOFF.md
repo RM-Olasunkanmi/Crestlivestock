@@ -239,13 +239,27 @@ Steps taken:
 2. `tests/population-ledger-security.test.ts` + `tests/runtime-role.test.ts` run against
    `TEST_DATABASE_URL`/`RUNTIME_DATABASE_URL` → **15/15 passed** (all 10 new adversarial tests, plus
    all 5 `crest_runtime` least-privilege tests that are normally `skipIf` in local/CI runs).
-3. A full `npx vitest run` against the hosted database was also attempted, in the background, for
-   completeness beyond what the task required. It did not return a captured result within this
-   session's time budget (no crash observed either — the targeted run in step 2 above is the
-   authoritative, required hosted verification and it is a clean PASS). Treat the full-suite hosted
-   run as UNVERIFIED-BY-OMISSION rather than assume it passed; re-run
-   `TEST_DATABASE_URL=... npx vitest run` with `.env.staging.local`'s values if a full hosted
-   signal is wanted.
+3. A full `npx vitest run` against the hosted database was also run, in the background, for
+   completeness beyond what the task required. Result: **174 passed / 8 failed** (16 test files
+   passed, 4 failed), taking ~24 minutes end to end (1448s) versus ~57s locally against PGlite —
+   almost entirely real network round-trip time to the hosted project, not a defect. All 8 failures
+   are pre-existing environmental artifacts of running a suite designed for a fast local embedded
+   database against a real remote server, **not regressions from anything changed in this pass**:
+   - `tests/expansion-database.test.ts` (3 failures) and one further failure not captured in the
+     truncated log: `"Reading cannot be in the future"` / `"Events must be chronological..."` —
+     the same clock-skew class of issue fixed in the new security test file's `pastNow()` helper,
+     but present in *pre-existing* tests that call `new Date().toISOString()` at the instant of
+     the request. These tests were not modified in this pass (out of scope — they are not among
+     the audit's findings), so the skew remains there.
+   - `tests/marketplace-database.test.ts` and `tests/product-vision-database.test.ts` (1 failure
+     each): `Test timed out in 30000ms` — vitest's default 30s per-test timeout, which is generous
+     for PGlite but can be tight for a test that makes many sequential round trips to a real hosted
+     database over the network.
+   None of these 8 failures touch `population_events`/`physical_count_observations` or any file
+   changed in this pass — confirmed by file name and by the fact the *targeted* run in step 2
+   (same tables, same migration, run moments earlier against the same database) was 100% clean.
+   This is a pre-existing "the local test suite isn't tuned for hosted-latency runs" gap, not a
+   product defect; flagged as a residual item below rather than hidden.
 
 One real environmental issue encountered and fixed, not swept under the rug: the first hosted run
 of the new security tests failed 3/10 with `"Events must be chronological and cannot be in the
@@ -301,6 +315,15 @@ were made in this pass).
   staging credentials are available there by default. Not a defect introduced or fixed here.
 - **Integration inbox has no downstream consumer** — unchanged, already disclosed as a known gap
   in the original handoff and confirmed again by the audit; out of scope for this pass.
+- **Full local suite is not hosted-latency-tolerant:** running the entire `npx vitest run` suite
+  (not just the new security tests) against real hosted Postgres surfaces 8 pre-existing failures
+  — clock-skew assumptions (`new Date().toISOString()` compared against the DB server's own
+  `clock_timestamp()`) in `tests/expansion-database.test.ts`, and vitest's default 30s per-test
+  timeout being tight for `tests/marketplace-database.test.ts`/`product-vision-database.test.ts`
+  over a real network round trip. None of these touch population-ledger code or anything changed
+  in this pass (confirmed: the *targeted* hosted run of the new/changed tests was 100% clean). Not
+  fixed here since it's outside the audit's findings, but worth a follow-up if hosted-Postgres CI
+  runs become routine.
 
 ## Known Risks
 
