@@ -16,18 +16,20 @@ export type SpeciesProfile = {
   healthEvents: readonly string[];
   measurements: readonly string[];
   aliases: readonly string[];
+  marketProducts?: readonly string[];
   recommendedSensors?: readonly string[];
   behaviour?: { validation: "NOT_VALIDATED"; automaticMortality: false };
 };
 
 const profile = (p: Omit<SpeciesProfile, "aliases"> & { aliases?: readonly string[] }): SpeciesProfile => ({
-  aliases: [], recommendedSensors: [], behaviour: { validation: "NOT_VALIDATED", automaticMortality: false }, ...p,
+  aliases: [], marketProducts: ["live_livestock","breeding_stock","manure","livestock_product"], recommendedSensors: [], behaviour: { validation: "NOT_VALIDATED", automaticMortality: false }, ...p,
 });
 
 export const speciesProfiles: readonly SpeciesProfile[] = [
   profile({
     key: "poultry", label: "Poultry", groupLabel: "Flock", individualLabel: "Bird", areaLabel: "House",
     supportsIndividualTracking: false,
+    marketProducts: ["live_livestock","breeding_stock","eggs","manure","livestock_product"],
     productionEvents: ["placement", "egg_collection", "feed_delivery", "vaccination", "sale", "slaughter"],
     healthEvents: ["mortality", "culling", "disease_signs", "vaccination"],
     measurements: ["average_weight_g", "feed_intake_kg", "water_intake_l", "egg_count"],
@@ -35,6 +37,7 @@ export const speciesProfiles: readonly SpeciesProfile[] = [
   }),
   profile({
     key: "goat", label: "Goat", groupLabel: "Herd", individualLabel: "Goat", areaLabel: "Paddock",
+    marketProducts: ["live_livestock","breeding_stock","milk","manure","livestock_product"],
     supportsIndividualTracking: true,
     productionEvents: ["kidding", "weaning", "breeding", "sale"],
     healthEvents: ["mortality", "deworming", "vaccination", "disease_signs", "injury"],
@@ -49,6 +52,7 @@ export const speciesProfiles: readonly SpeciesProfile[] = [
   }),
   profile({
     key: "cattle", label: "Cattle", groupLabel: "Herd", individualLabel: "Animal", areaLabel: "Pasture",
+    marketProducts: ["live_livestock","breeding_stock","milk","manure","livestock_product"],
     supportsIndividualTracking: true,
     productionEvents: ["calving", "weaning", "breeding", "milking", "sale"],
     healthEvents: ["mortality", "deworming", "vaccination", "disease_signs", "injury"],

@@ -27,6 +27,8 @@ export function PenView({ data, now, canWriteEvidence = true, captures, canUploa
       detail={`${pen.species} (${speciesProfile.groupLabel}) · ${pen.status} · Capacity ${pen.capacity ?? "not set"}`} />
     <p><Link href={`/pens/${pen.id}/location`}>{speciesProfile.areaLabel} layout and sensor locations →</Link></p>
     <p><Link href={`/pens/${pen.id}/animals`}>{speciesProfile.groupLabel} and optional animal register →</Link> · <Link href="/monitoring/observations">Review automated observations</Link></p>
+    <p><Link href={`/marketplace/new?pen=${pen.id}`}>Sell from this production area →</Link></p>
+    <p><Link href={`/pens/${pen.id}/observations`}>Record health, feed or water observation →</Link></p>
 
     <div className="metrics">
       <section className="metric">

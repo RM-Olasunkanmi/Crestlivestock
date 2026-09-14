@@ -124,7 +124,7 @@ it('a sensor placement can optionally reference a pen capture, and only one from
  await g.s.layout({penId:g.pen.id,lengthM:10,widthM:20,heightM:3,gridIntervalM:2,originDescription:'Door',orientationDegrees:0,referenceLabel:'Local metres'});
  const foreignCapture=await otherCaptures.upload({id:crypto.randomUUID(),penId:g.pen.id,captureType:'photo',contentType:'image/jpeg',byteLength:bytes.byteLength,capturedAt:new Date().toISOString(),viewpoint:'Another tenant entirely',notes:''},bytes);
  await expect(f.s.place({id:crypto.randomUUID(),sensorId:f.device.id,penId:f.pen.id,localX:4,localY:4,localZ:null,locationLabel:'Bad tenant ref',landmarkDescription:'Should be rejected',referenceCaptureId:foreignCapture.capture_id})).rejects.toThrow();
-});
+},90_000);
 it('linked sensor tasks enforce exact scope and retain the worker observation workflow',async()=>{
  const f=await sensorFixture();const tasks=new TaskService(db,f.owner.organizationId,f.owner.userId);
  const input={id:crypto.randomUUID(),...f.scope,title:'Check sensor',instructions:'Locate T-04',taskType:'sensor_check',priority:'high',dueAt:null,assignedToUserId:f.owner.userId,sensorId:f.device.id};

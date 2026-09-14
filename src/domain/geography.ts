@@ -22,5 +22,5 @@ export const geometrySchema=z.discriminatedUnion('type',[
  }
 });
 export type Geometry=z.infer<typeof geometrySchema>;
-export const featureTypes=['farm_boundary','zone_boundary','pen_footprint','access_point','water_source','feed_storage','hazard','route'] as const;
+export const featureTypes=['farm_location','farm_boundary','zone_boundary','pen_footprint','access_point','water_source','feed_storage','hazard','route'] as const;
 export const geoFeatureSchema=scopeSchema.extend({id:z.uuid(),name:z.string().trim().min(1).max(120),featureType:z.enum(featureTypes),geometry:geometrySchema,srid:z.literal(4326),source:z.string().trim().min(1).max(500),acquiredAt:z.iso.datetime().refine(v=>Date.parse(v)<=Date.now()),captureMethod:z.string().trim().min(1).max(120),accuracyM:z.number().finite().positive().nullable()}).strict().refine(v=>!v.penId||!!v.zoneId,'Pen requires zone');

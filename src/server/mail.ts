@@ -15,11 +15,11 @@ export class DevMailer implements Mailer {
   readonly sent: Array<{ type: "reset" | "invite"; to: string; url: string }> = [];
   async sendPasswordReset(to: string, resetUrl: string): Promise<void> {
     this.sent.push({ type: "reset", to, url: resetUrl });
-    console.log(`[dev-mailer] password reset for ${to}: ${resetUrl}`);
+    logEvent("dev_mail_captured", { type: "password_reset" });
   }
   async sendInvitation(to: string, inviteUrl: string, organizationName: string): Promise<void> {
     this.sent.push({ type: "invite", to, url: inviteUrl });
-    console.log(`[dev-mailer] invitation to ${organizationName} for ${to}: ${inviteUrl}`);
+    logEvent("dev_mail_captured", { type: "invitation", organizationNamed: organizationName.length > 0 });
   }
 }
 
@@ -31,3 +31,4 @@ const globalMailer = globalThis as typeof globalThis & { crestMailer?: Mailer };
 export function configuredMailer(): Mailer {
   return globalMailer.crestMailer ??= new DevMailer();
 }
+import { logEvent } from "./observability";

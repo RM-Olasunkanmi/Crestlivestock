@@ -11,6 +11,7 @@ import { featureTypes } from '../../../../domain/geography';
 import { ProductForm } from '../../../product-form';
 import { recordGeographyAction } from '../../../product-actions';
 import { Heading,Empty,formatDate } from '../../../view-components';
+import { FarmPointForm } from '../../../farm-point-form';
 export default async function FarmMapPage({params,searchParams}:{params:Promise<{id:string}>;searchParams:Promise<{near?:string}>}){
  const {id}=await params;const {near}=await searchParams;const {membership:m,service}=await resolveContext();const {farm}=await service.farm(id).catch(e=>{if(e instanceof DomainError||e instanceof ZodError)notFound();throw e;});
  const geo=new GeographyService(database(),m.organizationId,m.userId);
@@ -24,7 +25,8 @@ export default async function FarmMapPage({params,searchParams}:{params:Promise<
  const nearest=nearestPoint?await geo.nearestFeatures(id,nearestPoint,5):[];
  const {minLon,minLat,maxLon,maxLat}=extent??{minLon:0,minLat:0,maxLon:1,maxLat:1};
  const x=(n:number)=>40+(n-minLon)/(maxLon-minLon||0.001)*520;const y=(n:number)=>360-(n-minLat)/(maxLat-minLat||0.001)*320;
- return <><Link href={`/farms/${id}`}>← Farm</Link><Heading eyebrow="GLOBAL FARM GEOGRAPHY" title={`${farm.name} · Operational map`} detail="Imported WGS84 longitude/latitude evidence, separate from indoor pen coordinates. No invented GPS precision."/>
+  return <><Link href={`/farms/${id}`}>← Farm · Map Farm Later</Link><Heading eyebrow="FARM MAP" title={`${farm.name} · Operational map`} detail="Add locations and boundaries as your farm grows. Exact operational locations stay private."/>
+  {roleHasCapability(m.role,'spatial.manage')&&<FarmPointForm farmId={id} requestId={crypto.randomUUID()} now={new Date().toISOString()}/>}
  {!features.length?<Empty>No geographic features recorded.</Empty>:<section className="panel"><svg className="pen-map" viewBox="0 0 600 400" role="img" aria-label="Geographic overview; numbered features link to the evidence list below">{features.map((f,i)=>{const g=f.geometry;const p=g.type==='Point'?g.coordinates:g.type==='Polygon'?g.coordinates[0][0]:g.coordinates[0];return <g key={f.id}>{g.type==='Point'?<circle cx={x(p[0])} cy={y(p[1])} r="6" fill={f.id===near?'#c1440e':'#17613c'}/>:g.type==='Polygon'?<polygon points={g.coordinates[0].map(p=>`${x(p[0])},${y(p[1])}`).join(' ')} fill="#17613c22" stroke="#17613c"/>:<polyline points={g.coordinates.map(p=>`${x(p[0])},${y(p[1])}`).join(' ')} fill="none" stroke="#946200" strokeWidth="3"/>}<text x={x(p[0])+8} y={y(p[1])-8}>{i+1}</text></g>;})}</svg><p className="hint">Extent fitted from {extent?'the recorded spatial extent':'a default viewport (no features yet)'}; not a distance/area tool or navigation basemap. Latest 100 features; see numbered operational links below.</p>
  {!!Object.keys(counts).length&&<p className="hint">By type: {Object.entries(counts).map(([t,n])=>`${t.replaceAll('_',' ')} (${n})`).join(' · ')}</p>}</section>}
  {nearSource&&<section className="panel"><h2>Nearest infrastructure to {nearSource.name}</h2>{!nearest.length?<Empty>No other infrastructure features recorded on this farm.</Empty>:<ol>{nearest.map(f=><li key={f.id}>{f.name} ({f.feature_type.replaceAll('_',' ')}) · {(f.distanceM/1000).toFixed(2)} km</li>)}</ol>}</section>}

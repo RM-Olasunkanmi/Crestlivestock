@@ -1,4 +1,5 @@
 "use client";
+/* eslint-disable @next/next/no-img-element -- private, expiring Supabase URLs cannot use Next's persistent image optimizer cache. */
 import { useActionState } from "react";
 import { uploadCaptureAction, type CaptureFormState } from "./capture-actions";
 import { formatDate } from "./view-components";

@@ -172,9 +172,16 @@ export class TaskService {
         if (prior.created_by_user_id !== this.userId || prior.task_id !== v.taskId || prior.farm_id !== v.farmId || prior.zone_id !== v.zoneId || prior.pen_id !== v.penId || prior.note !== v.note || prior.category !== v.category || prior.severity !== v.severity || new Date(prior.observed_at).toISOString() !== v.observedAt) throw new DomainError("Request ID already used for different evidence");
         return prior;
       }
-      const [observation] = await tx.query<Observation>("INSERT INTO field_observations(id,organization_id,farm_id,zone_id,pen_id,task_id,category,severity,note,observed_at,created_by_user_id) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING *", [v.id,this.organizationId,v.farmId,v.zoneId,v.penId,v.taskId,v.category,v.severity,v.note,v.observedAt,this.userId]);
+      const [observation] = await tx.query<Observation>("INSERT INTO field_observations(id,organization_id,farm_id,zone_id,pen_id,task_id,category,severity,note,observed_at,created_by_user_id,source_type) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'manual_crest') RETURNING *", [v.id,this.organizationId,v.farmId,v.zoneId,v.penId,v.taskId,v.category,v.severity,v.note,v.observedAt,this.userId]);
       if (v.taskId) await tx.query("UPDATE tasks SET updated_at=clock_timestamp() WHERE id=$1", [v.taskId]);
       return observation;
+    });
+  }
+  async areaObservations(penId:string) {
+    z.uuid().parse(penId);
+    return this.scoped(null,async tx=>{
+      if(!(await tx.query("SELECT id FROM pens WHERE id=$1",[penId])).length)throw new DomainError("Area not found");
+      return tx.query<Observation>("SELECT o.*,u.email author FROM field_observations o JOIN users u ON u.id=o.created_by_user_id WHERE pen_id=$1 ORDER BY observed_at DESC,recorded_at DESC LIMIT 50",[penId]);
     });
   }
 }

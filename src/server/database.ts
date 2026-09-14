@@ -2,6 +2,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { Pool } from "pg";
 import { resolve } from "node:path";
 import { mkdirSync } from "node:fs";
+import { logEvent } from "./observability";
 
 export interface Sql {
   query<T extends Record<string, unknown>>(sql: string, params?: unknown[]): Promise<T[]>;
@@ -20,6 +21,12 @@ export function embeddedDatabase(path?: string): Database {
 }
 export function postgresDatabase(url: string): Database {
   const pool = new Pool({ connectionString: url, max: 8 });
+  // Providers can reset idle pooled sockets. pg removes that client automatically, but without an
+  // error listener Node treats the event as uncaught and may dump connection metadata.
+  pool.on("error", error => logEvent("database_pool_error", {
+    errorType: error.constructor.name,
+    code: typeof (error as NodeJS.ErrnoException).code === "string" ? (error as NodeJS.ErrnoException).code : "unknown",
+  }));
   return {
     query: async <T extends Record<string, unknown>>(sql: string, params?: unknown[]) => (await pool.query<T>(sql, params)).rows,
     async transaction(work) {
