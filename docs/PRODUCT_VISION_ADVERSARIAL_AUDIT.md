@@ -377,3 +377,45 @@ found where a sensitive write path lacks the DB-level defense-in-depth every com
   rounded up.
 - **Hosted Postgres/Supabase verification:** UNVERIFIED — no credentials available in this
   environment; not faked.
+
+---
+
+## Follow-Up: Post-Audit Corrections (separate session)
+
+A tightly-scoped correction pass closed every item in "Remaining Corrections" above. Full detail,
+exact numbers, and reasoning are in `docs/POST_AUDIT_CORRECTIONS_HANDOFF.md`; summary here so this
+audit document stays a complete record on its own:
+
+1. **Playwright (M5):** root-caused as a genuine test-locator specificity bug, not duplicate UI —
+   the member table row and the separate "Staff farm access" `<details><summary>` are two
+   legitimate, differently-purposed widgets that both legitimately render the same email. Fixed by
+   scoping the three assertions to `getByRole("cell", { name: worker.email, exact: true })`.
+   Playwright is now 11/11 passing locally (was 8 passed / 3 failed).
+2. **H1 (population-ledger DB backstop):** closed via migration
+   `021_population_ledger_capability_backstop.sql` — a `RESTRICTIVE` `INSERT` policy on
+   `population_events` and `physical_count_observations`, backed by `SECURITY DEFINER` function
+   `crest_can_write_evidence`, mirroring the existing `crest_can_access_farm` pattern. 10 new
+   adversarial tests in `tests/population-ledger-security.test.ts`, run against both local PGlite
+   and real hosted Supabase Postgres (PASS on both).
+3. **M1 (Pen terminology leak):** partially fixed — the zone/area listing page and photo gallery
+   now read `areaLabel` from the species profile; the pre-species-selection creation form and the
+   generic multi-location dropdown label were deliberately left as-is (documented reasoning in the
+   handoff) because they are asserted by name across multiple Playwright specs and fixing them
+   fully would require either client-side dynamic relabeling or a broader product decision this
+   pass did not want to make unilaterally.
+4. **M2 (jargon):** fixed — "Recent telemetry" → "Recent sensor readings", "Configure measurement
+   channel"/"Add measurement channel" → "Configure a sensor reading type"/"Add reading type",
+   "GeoJSON geometry (EPSG:4326)" → plain-language copy with EPSG/GeoJSON detail moved behind a
+   `<details>` "Technical details" disclosure rather than deleted.
+5. **M3 (Nigeria LGA claim):** corrected `docs/PROGRESSIVE_ONBOARDING.md` to state plainly that
+   only states are seeded and LGA is free text (Option B) — no trustworthy 774-LGA dataset exists
+   in this repo to implement Option A honestly.
+6. **M4 (marketplace `reach`):** Option B — the seller-facing "Market reach" picker was removed
+   from the listing form; `reach` now defaults to `national` server-side and the column/value are
+   kept for compatibility. Enforcing it for real would require a buyer-location feature that does
+   not exist, which is out of scope for a correction pass.
+7. **L2 (listing description privacy):** added a non-intrusive hint near the description field in
+   `src/app/marketplace/new/page.tsx` pointing sellers at the structured location fields instead of
+   typing an address into free text.
+8. **M6 (misnamed test):** `database.test.ts`'s migration-idempotency test renamed to describe what
+   it actually asserts.
