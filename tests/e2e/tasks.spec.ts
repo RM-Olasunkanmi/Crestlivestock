@@ -70,7 +70,7 @@ test("manager assigns field work, worker completes it with an observation, and b
   await page.getByLabel("Email", { exact: true }).fill(worker.email);
   await page.getByLabel("Role").selectOption("field_worker");
   await page.getByRole("button", { name: "Add member" }).click();
-  await expect(page.getByText(worker.email)).toBeVisible();
+  await expect(page.getByRole("cell", { name: worker.email, exact: true })).toBeVisible();
 
   // Create a task, assigned to the worker, scoped to the pen just created.
   await page.goto("/tasks/new");

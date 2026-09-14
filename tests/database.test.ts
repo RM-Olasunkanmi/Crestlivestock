@@ -24,7 +24,7 @@ describe("migrated PostgreSQL domain and RLS", () => {
     service = new LivestockService(db,a.id); other = new LivestockService(db,b.id);
   });
   afterAll(async () => { await db?.close(); });
-  it("reapplies migrations without changing schema", async () => { await migrate(db); expect((await db.query("SELECT * FROM schema_migrations")).length).toBe(20); });
+  it("re-running migrate() is idempotent: no throw, and the tracking table is not duplicated", async () => { await migrate(db); expect((await db.query("SELECT * FROM schema_migrations")).length).toBe(21); });
   it("farm administrative geography is optional and persists when provided", async () => {
     const bare = await service.createFarm({ name:"No location farm",code:`NL-${crypto.randomUUID().slice(0,6).toUpperCase()}` });
     expect(bare.country).toBeNull(); expect(bare.admin_region).toBeNull();

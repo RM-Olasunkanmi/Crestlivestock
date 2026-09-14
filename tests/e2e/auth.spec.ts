@@ -105,7 +105,7 @@ test("a suspended member loses access, and cross-tenant access is denied end to 
   await page.getByLabel("Email", { exact: true }).fill(worker.email);
   await page.getByLabel("Role").selectOption("field_worker");
   await page.getByRole("button", { name: "Add member" }).click();
-  await expect(page.getByText(worker.email)).toBeVisible();
+  await expect(page.getByRole("cell", { name: worker.email, exact: true })).toBeVisible();
   await signOut(page);
 
   // Worker logs in, switches into the owner's organization, and can now record evidence there.

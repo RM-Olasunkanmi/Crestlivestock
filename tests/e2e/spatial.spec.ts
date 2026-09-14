@@ -110,7 +110,7 @@ test("manager uploads a pen reference photo, places a sensor against it, and a w
   await page.getByLabel("Email", { exact: true }).fill(worker.email);
   await page.getByLabel("Role").selectOption("field_worker");
   await page.getByRole("button", { name: "Add member" }).click();
-  await expect(page.getByText(worker.email)).toBeVisible();
+  await expect(page.getByRole("cell", { name: worker.email, exact: true })).toBeVisible();
 
   await page.goto(sensorUrl);
   await expect(page.getByText(/Health: /)).toBeVisible();
