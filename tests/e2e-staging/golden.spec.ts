@@ -104,7 +104,7 @@ test("E2E-STAGING golden journey uses hosted Postgres, PostGIS, private Storage,
     await page.getByLabel("Code", { exact: true }).fill(`P-${tag}`);
     await page.getByLabel("Species", { exact: true }).fill("Goat");
     await page.getByLabel("Capacity (optional)").fill("150");
-    await page.getByRole("button", { name: "Save pen", exact: true }).click();
+    await page.getByRole("button", { name: "Save area", exact: true }).click();
     await expect(page).toHaveURL(/\/pens\//);
     await expect(page.getByRole("heading", { name: penName, exact: true })).toBeVisible();
     const penUrl = page.url().split("?")[0];
@@ -138,7 +138,7 @@ test("E2E-STAGING golden journey uses hosted Postgres, PostGIS, private Storage,
     await page.goto("/cycles");
     await page.getByLabel("Farm", { exact: true }).selectOption(farmId);
     await page.getByLabel("Zone (optional)", { exact: true }).selectOption(zoneId);
-    await page.getByLabel("Pen (optional)", { exact: true }).selectOption(penId);
+    await page.getByLabel("Location (optional)", { exact: true }).selectOption(penId);
     await page.getByLabel("Cycle name").fill(`E2E-STAGING Cycle ${tag}`);
     await page.getByLabel("Cycle code").fill(`C-${tag}`);
     await page.getByLabel("Species", { exact: true }).fill("Goat");
@@ -155,7 +155,7 @@ test("E2E-STAGING golden journey uses hosted Postgres, PostGIS, private Storage,
     await page.goto("/economics");
     await page.getByLabel("Farm", { exact: true }).selectOption(farmId);
     await page.getByLabel("Zone (optional)", { exact: true }).selectOption(zoneId);
-    await page.getByLabel("Pen (optional)", { exact: true }).selectOption(penId);
+    await page.getByLabel("Location (optional)", { exact: true }).selectOption(penId);
     await page.getByLabel("Cycle allocation (optional)").selectOption(cycleId);
     await page.getByLabel("Kind").selectOption("expense");
     await page.getByLabel("Category").selectOption("feed");
@@ -165,7 +165,7 @@ test("E2E-STAGING golden journey uses hosted Postgres, PostGIS, private Storage,
     await expect(page.getByText(`E2E-STAGING feed ${tag}`, { exact: true })).toBeVisible();
     await page.getByLabel("Farm", { exact: true }).selectOption(farmId);
     await page.getByLabel("Zone (optional)", { exact: true }).selectOption(zoneId);
-    await page.getByLabel("Pen (optional)", { exact: true }).selectOption(penId);
+    await page.getByLabel("Location (optional)", { exact: true }).selectOption(penId);
     await page.getByLabel("Cycle allocation (optional)").selectOption(cycleId);
     await page.getByLabel("Kind").selectOption("revenue");
     await page.getByLabel("Category").selectOption("livestock_sale");
@@ -186,7 +186,7 @@ test("E2E-STAGING golden journey uses hosted Postgres, PostGIS, private Storage,
     await page.getByLabel("Origin landmark").fill("South-west gate post");
     await page.getByLabel("Orientation (degrees, 0–359)").fill("15");
     await page.getByLabel("Local coordinate reference label").fill("E2E-STAGING measured metres");
-    await page.getByRole("button", { name: "Save pen layout" }).click();
+    await page.getByRole("button", { name: "Save paddock layout" }).click();
     await expect(page.getByText("12 m × 8 m × 3 m high · Grid 1 m", { exact: true })).toBeVisible();
     await expect(page.getByText("Origin: South-west gate post · Orientation: 15° · E2E-STAGING measured metres", { exact: true })).toBeVisible();
 
@@ -212,7 +212,7 @@ test("E2E-STAGING golden journey uses hosted Postgres, PostGIS, private Storage,
     await page.goto("/environment");
     await page.getByLabel("Farm", { exact: true }).selectOption(farmId);
     await page.getByLabel("Zone (optional)", { exact: true }).selectOption(zoneId);
-    await page.getByLabel("Pen (optional)", { exact: true }).selectOption(penId);
+    await page.getByLabel("Location (optional)", { exact: true }).selectOption(penId);
     await page.getByLabel("Device name").fill(`E2E-STAGING Sensor ${tag}`);
     await page.getByLabel("External device ID").fill(`S-${tag}`);
     await page.getByLabel("Device type").fill("environment");
@@ -226,7 +226,7 @@ test("E2E-STAGING golden journey uses hosted Postgres, PostGIS, private Storage,
     await page.getByLabel("Unit", { exact: true }).fill("C");
     await page.getByLabel("Warning upper limit").fill("30");
     await page.getByLabel("Critical upper limit").fill("35");
-    await page.getByRole("button", { name: "Add measurement channel" }).click();
+    await page.getByRole("button", { name: "Add reading type" }).click();
     await expect(page.getByRole("heading", { name: "Record reading", exact: true })).toBeVisible();
     await page.getByLabel("Unit (must match channel)").fill("C");
     await page.getByLabel("Measured value").fill("37");

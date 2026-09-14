@@ -4,10 +4,10 @@ import { useState } from "react";
 import type { Layout } from "../../../../server/sensors";
 import type { Health } from "../../../../domain/sensors";
 export type Marker={id:string;name:string;health:Health;x:number|null;y:number|null;z:number|null;label:string;description:string;readings:string[];referencePhotoUrl:string|null};
-export function PenViewer({layout,markers,selected}:{layout:Layout;markers:Marker[];selected?:string}){
+export function PenViewer({layout,markers,selected,areaLabel="Pen"}:{layout:Layout;markers:Marker[];selected?:string;areaLabel?:string}){
  const [id,setId]=useState(selected??'');const active=markers.find(m=>m.id===id);
  const w=600,h=400;const scale=Math.min(520/layout.length_m,320/layout.width_m);const x=(n:number)=>40+n*scale;const y=(n:number)=>40+n*scale;
- return <section className="panel"><h2>Local pen layout</h2><p>{layout.length_m} m × {layout.width_m} m{layout.height_m!==null&&` × ${layout.height_m} m high`} · Grid {layout.grid_interval_m} m</p><p>Origin: {layout.origin_description} · Orientation: {layout.orientation_degrees}° · {layout.reference_label}</p>
+ return <section className="panel"><h2>Local {areaLabel.toLowerCase()} layout</h2><p>{layout.length_m} m × {layout.width_m} m{layout.height_m!==null&&` × ${layout.height_m} m high`} · Grid {layout.grid_interval_m} m</p><p>Origin: {layout.origin_description} · Orientation: {layout.orientation_degrees}° · {layout.reference_label}</p>
  <svg viewBox={`0 0 ${w} ${h}`} className="pen-map" role="group" aria-label="Pen outline, local metre grid and selectable sensors">
  <rect x={x(0)} y={y(0)} width={layout.length_m*scale} height={layout.width_m*scale} fill="none" stroke="currentColor" strokeWidth="2"/>
  {Array.from({length:Math.floor(layout.length_m/layout.grid_interval_m)+1},(_,i)=><line key={`x${i}`} x1={x(i*layout.grid_interval_m)} x2={x(i*layout.grid_interval_m)} y1={y(0)} y2={y(layout.width_m)} stroke="currentColor" opacity=".15"/>)}

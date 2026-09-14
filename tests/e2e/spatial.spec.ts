@@ -60,7 +60,7 @@ test("manager uploads a pen reference photo, places a sensor against it, and a w
   await page.getByLabel("Name", { exact: true }).fill(`Pen ${key}`);
   await page.getByLabel("Code", { exact: true }).fill(`P-${key}`);
   await page.getByLabel("Species", { exact: true }).fill("Goat");
-  await page.getByRole("button", { name: "Save pen", exact: true }).click();
+  await page.getByRole("button", { name: "Save area", exact: true }).click();
   await expect(page.getByTestId("expected")).toHaveText("0");
   const penUrl = page.url().split("?")[0];
 
@@ -77,14 +77,14 @@ test("manager uploads a pen reference photo, places a sensor against it, and a w
   await page.getByLabel("Width (m)", { exact: true }).fill("20");
   await page.getByLabel("Grid interval (m)").fill("2");
   await page.getByLabel("Origin landmark").fill("Front left door");
-  await page.getByRole("button", { name: "Save pen layout" }).click();
-  await expect(page.getByRole("heading", { name: "Local pen layout" })).toBeVisible();
+  await page.getByRole("button", { name: "Save paddock layout" }).click();
+  await expect(page.getByRole("heading", { name: "Local paddock layout" })).toBeVisible();
 
   // Register a sensor scoped to this pen.
   await page.goto("/environment");
   await page.getByLabel("Farm", { exact: true }).selectOption({ label: `Farm ${key}` });
   await page.getByLabel("Zone (optional)", { exact: true }).selectOption({ label: `Zone ${key}` });
-  await page.getByLabel("Pen (optional)", { exact: true }).selectOption({ label: `Pen ${key}` });
+  await page.getByLabel("Location (optional)", { exact: true }).selectOption({ label: `Pen ${key}` });
   await page.getByLabel("Device name").fill("Corner sensor");
   await page.getByLabel("External device ID").fill(`CS-${key}`);
   await page.getByLabel("Device type").fill("environment");

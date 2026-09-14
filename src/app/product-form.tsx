@@ -7,7 +7,7 @@ function LocationFields({options,values}:{options:Locations;values:Record<string
   const [farm,setFarm]=useState(values.farmId??""); const [zone,setZone]=useState(values.zoneId??""); const [pen,setPen]=useState(values.penId??"");
   return <><label>Farm<select aria-label="Farm" name="farmId" required value={farm} onChange={e=>{setFarm(e.target.value);setZone("");setPen("");}}><option value="">Choose farm</option>{options.farms.map(f=><option key={f.id} value={f.id}>{f.name}</option>)}</select></label>
     <label>Zone (optional)<select aria-label="Zone (optional)" name="zoneId" value={zone} onChange={e=>{setZone(e.target.value);setPen("");}}><option value="">Whole farm</option>{options.zones.filter(z=>z.farm_id===farm).map(z=><option key={z.id} value={z.id}>{z.name}</option>)}</select></label>
-    <label>Pen (optional)<select aria-label="Pen (optional)" name="penId" value={pen} onChange={e=>setPen(e.target.value)}><option value="">Whole selected location</option>{options.pens.filter(p=>p.zone_id===zone).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label></>;
+    <label>Location (optional)<select aria-label="Location (optional)" name="penId" value={pen} onChange={e=>setPen(e.target.value)}><option value="">Whole selected location</option>{options.pens.filter(p=>p.zone_id===zone).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label></>;
 }
 export function ProductForm({action,fields,submit,locations,initial={}}:{action:(state:ProductState,data:FormData)=>Promise<ProductState>;fields:ProductField[];submit:string;locations?:Locations;initial?:Record<string,string>}) {
   const [state,formAction,pending]=useActionState(action,{error:"",values:initial,attempt:0});

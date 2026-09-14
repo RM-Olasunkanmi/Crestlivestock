@@ -30,9 +30,9 @@ export function TaskForm({ farms, zones, pens, members, canAssign }: {
         {availableZones.map(z => <option key={z.id} value={z.id}>{z.name}</option>)}
       </select>
     </label>
-    <label>Pen (optional)
+    <label>Location (optional)
       <select name="penId" defaultValue={state.values.penId ?? ""} disabled={!zoneId}>
-        <option value="">No specific pen</option>
+        <option value="">No specific location</option>
         {availablePens.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
       </select>
     </label>

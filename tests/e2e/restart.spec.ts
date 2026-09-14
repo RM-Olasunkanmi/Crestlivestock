@@ -61,7 +61,7 @@ test("browser writes survive an application process stop and restart", async ({ 
     await page.getByLabel("Name", { exact: true }).fill("Restart Pen");
     await page.getByLabel("Code", { exact: true }).fill(`RP-${code}`);
     await page.getByLabel("Species", { exact: true }).fill("Chicken");
-    await page.getByRole("button", { name: "Save pen", exact: true }).click();
+    await page.getByRole("button", { name: "Save area", exact: true }).click();
     await expect(page.getByTestId("expected")).toHaveText("0");
 
     await page.getByLabel("Event type").selectOption("opening_balance");

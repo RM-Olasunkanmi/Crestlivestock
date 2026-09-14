@@ -21,7 +21,7 @@ test("create hierarchy, append ledger/count, reconcile and retain after refresh"
   await expect(page.getByRole("heading",{name:`Journey ${key}`,exact:true})).toBeVisible(); await fitsViewport(page);
   await page.getByLabel("Name",{exact:true}).fill(`Zone ${key}`); await page.getByLabel("Code",{exact:true}).fill(`Z-${key}`); await page.getByRole("button",{name:"Save zone",exact:true}).click();
   await expect(page.getByRole("heading",{name:`Zone ${key}`,exact:true})).toBeVisible(); await fitsViewport(page);
-  await page.getByLabel("Name",{exact:true}).fill(`Pen ${key}`); await page.getByLabel("Code",{exact:true}).fill(`P-${key}`); await page.getByLabel("Species",{exact:true}).fill("Chicken / broiler"); await page.getByRole("button",{name:"Save pen",exact:true}).click();
+  await page.getByLabel("Name",{exact:true}).fill(`Pen ${key}`); await page.getByLabel("Code",{exact:true}).fill(`P-${key}`); await page.getByLabel("Species",{exact:true}).fill("Chicken / broiler"); await page.getByRole("button",{name:"Save area",exact:true}).click();
   await expect(page.getByTestId("expected")).toHaveText("0"); await fitsViewport(page);
   await page.getByLabel("Event type").selectOption("opening_balance"); await page.getByLabel("Signed quantity").fill("100"); await page.getByRole("button",{name:"Save population event",exact:true}).click();
   await expect(page.getByTestId("expected")).toHaveText("100");

@@ -27,7 +27,7 @@ function failure(error:unknown,values:Record<string,string>,state:ProductState):
 const time=(v:string)=>v.endsWith('Z')?v:`${v}Z`;
 export async function recordGeographyAction(state:ProductState,data:FormData):Promise<ProductState>{
  const v=submitted(data);
- try{if(!v.geometry||v.geometry.length>100000)throw new DomainError('Supply a GeoJSON geometry under 100 KB');let geometry:unknown;try{geometry=JSON.parse(v.geometry);}catch{throw new DomainError('Geometry must be valid GeoJSON JSON');}
+ try{if(!v.geometry||v.geometry.length>100000)throw new DomainError('Add a valid mapped boundary under 100 KB.');let geometry:unknown;try{geometry=JSON.parse(v.geometry);}catch{throw new DomainError('The mapped boundary could not be read. Please check the data and try again.');}
  const {membership:m}=await resolveContext();await new GeographyService(database(),m.organizationId,m.userId).record({id:v.id,farmId:v.farmId,zoneId:v.zoneId||null,penId:v.penId||null,name:v.name,featureType:v.featureType,geometry,srid:4326,source:v.source,acquiredAt:time(v.acquiredAt),captureMethod:v.captureMethod,accuracyM:v.accuracyM?Number(v.accuracyM):null});
  }catch(error){return failure(error,v,state);}revalidatePath('/', 'layout');redirect(`/farms/${v.farmId}/map`);
 }

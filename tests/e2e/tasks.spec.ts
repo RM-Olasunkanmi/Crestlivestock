@@ -62,8 +62,19 @@ test("manager assigns field work, worker completes it with an observation, and b
   await page.getByLabel("Name", { exact: true }).fill(`Pen ${key}`);
   await page.getByLabel("Code", { exact: true }).fill(`P-${key}`);
   await page.getByLabel("Species", { exact: true }).fill("Chicken");
-  await page.getByRole("button", { name: "Save pen", exact: true }).click();
+  await page.getByRole("button", { name: "Save area", exact: true }).click();
   await expect(page.getByTestId("expected")).toHaveText("0");
+  const penUrl = page.url().split("?")[0];
+
+  // Poultry pens use species-aware "house" terminology for the local layout heading and save
+  // button, driven by the species profile (see docs/POST_AUDIT_PUSH_HANDOFF.md item 3).
+  await page.goto(`${penUrl}/location`);
+  await page.getByLabel("Length (m)", { exact: true }).fill("15");
+  await page.getByLabel("Width (m)", { exact: true }).fill("10");
+  await page.getByLabel("Grid interval (m)").fill("1");
+  await page.getByLabel("Origin landmark").fill("Feed store door");
+  await page.getByRole("button", { name: "Save house layout" }).click();
+  await expect(page.getByRole("heading", { name: "Local house layout" })).toBeVisible();
 
   // Invite the worker into this organization.
   await page.goto("/organizations/members");
@@ -77,7 +88,7 @@ test("manager assigns field work, worker completes it with an observation, and b
   await fitsViewport(page);
   await page.getByLabel("Farm").selectOption({ label: `Farm ${key}` });
   await page.getByLabel("Zone (optional)").selectOption({ label: `Zone ${key}` });
-  await page.getByLabel("Pen (optional)").selectOption({ label: `Pen ${key}` });
+  await page.getByLabel("Location (optional)").selectOption({ label: `Pen ${key}` });
   await page.getByLabel("Title").fill("Check ventilation fans");
   await page.getByLabel("Instructions").fill("Fans should all be spinning; note any that are not.");
   await page.getByLabel("Task type").selectOption("maintenance");

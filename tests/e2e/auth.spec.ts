@@ -51,7 +51,7 @@ test("owner signs up, builds a hierarchy in their own organization, and records 
   await page.getByLabel("Name", { exact: true }).fill("Owner Pen");
   await page.getByLabel("Code", { exact: true }).fill("OWNPEN");
   await page.getByLabel("Species", { exact: true }).fill("Chicken");
-  await page.getByRole("button", { name: "Save pen", exact: true }).click();
+  await page.getByRole("button", { name: "Save area", exact: true }).click();
   await expect(page.getByTestId("expected")).toHaveText("0");
 
   await page.getByLabel("Event type").selectOption("opening_balance");
@@ -79,7 +79,7 @@ test("a suspended member loses access, and cross-tenant access is denied end to 
   await expect(page.getByRole("heading", { name: "Farm", exact: true })).toBeVisible();
   await page.getByLabel("Name", { exact: true }).fill("Zone"); await page.getByLabel("Code", { exact: true }).fill("Z1"); await page.getByRole("button", { name: "Save zone", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Zone", exact: true })).toBeVisible();
-  await page.getByLabel("Name", { exact: true }).fill("Pen"); await page.getByLabel("Code", { exact: true }).fill("P1"); await page.getByLabel("Species", { exact: true }).fill("Chicken"); await page.getByRole("button", { name: "Save pen", exact: true }).click();
+  await page.getByLabel("Name", { exact: true }).fill("Pen"); await page.getByLabel("Code", { exact: true }).fill("P1"); await page.getByLabel("Species", { exact: true }).fill("Chicken"); await page.getByRole("button", { name: "Save area", exact: true }).click();
   await expect(page.getByTestId("expected")).toHaveText("0");
   const penUrl = page.url();
   await signOut(page);

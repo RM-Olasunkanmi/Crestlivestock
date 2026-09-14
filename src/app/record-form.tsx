@@ -84,7 +84,7 @@ export function RecordForm({ kind, parentId = "", requestId, now, reconciliation
       {state.error && <p role="alert" className="error">{state.error}</p>}
       <button type="submit" disabled={pending}>
         {pending ? "Saving…" : reconciliation ? "Confirm reconciliation"
-          : `Save ${kind === "event" ? "population event" : kind === "count" ? "physical count" : kind}`}
+          : `Save ${kind === "event" ? "population event" : kind === "count" ? "physical count" : kind === "pen" ? "area" : kind}`}
       </button>
     </form>
   );
