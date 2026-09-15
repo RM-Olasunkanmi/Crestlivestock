@@ -147,6 +147,18 @@ adding a redundant new test file.
 - No other farmer-facing jargon leaks were found in a full-tree, case-sensitive search for the 8
   strings listed in the cleanup brief.
 
+## Follow-up Sweep (Farmer-Experience Overhaul session, 2026-09-15)
+
+A broader grep across `src/app` for `GeoJSON|EPSG|telemetry|channel|payload|geometry|tenant`
+(case-insensitive, not limited to the 8 originally-named strings) found no new unguarded jargon:
+every remaining match is either internal code (variable/prop names, server action `kind` strings
+never shown to a user), a code comment, or the already-accepted GeoJSON/EPSG disclosure on the farm
+map page noted above. One user-visible jargon term was identified and deliberately left unchanged
+this session — the sensor reading form's "Unit (must match channel)" label — because fixing it
+would require also updating `tests/e2e/expansion.spec.ts`'s exact label match, and sensor-onboarding
+terminology was out of scope for this session (see
+`docs/SONNET_FARMER_EXPERIENCE_OVERHAUL_HANDOFF.md`). Tracked as a known remaining item, not missed.
+
 ## Ready for Hosted Product Testing
 
 All verification commands (unit/integration, Playwright, typecheck, lint, build, npm audit) pass at

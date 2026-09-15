@@ -49,15 +49,41 @@ export default async function Page({ params, searchParams }: PageProps) {
     const farms = await service.farms();
     const portfolio = canWriteHierarchy ? await new FarmProfileService(database(),context.membership.organizationId,context.membership.userId).portfolio() : [];
     const summary = await new TaskService(database(), context.membership.organizationId, context.membership.userId).summary();
+    const urgentObservations = portfolio.reduce((sum,f)=>sum+Number(f.urgent_observations),0);
+    const taskExceptions = portfolio.reduce((sum,f)=>sum+Number(f.task_exceptions),0);
+    const needsAttention = [
+      summary && summary.overdue>0 ? {label:`${summary.overdue} overdue task${summary.overdue===1?"":"s"}`,href:"/tasks"} : null,
+      taskExceptions>0 ? {label:`${taskExceptions} overdue or blocked farm task${taskExceptions===1?"":"s"}`,href:"/tasks"} : null,
+      urgentObservations>0 ? {label:`${urgentObservations} urgent observation${urgentObservations===1?"":"s"} in the last 7 days`,href:"/tasks"} : null,
+    ].filter((x):x is {label:string;href:string}=>x!==null);
+    const totalExpected = portfolio.reduce((sum,f)=>sum+Number(f.expected),0);
+    const totalActiveCycles = portfolio.reduce((sum,f)=>sum+Number(f.active_cycles),0);
+    const speciesPresent = [...new Set(portfolio.flatMap(f=>[...f.livestock_species,...f.species_present]))];
     content = <>
-      <Heading eyebrow="OPERATIONAL STRUCTURE" title="Your farms"
+      <Heading eyebrow="TODAY" title="Your farms"
         detail="Navigate from farm to pen. Population is derived from recorded events; physical counts remain independent evidence." />
       <OperationsSummary membership={context.membership}/>
       {canWriteHierarchy && <p><Link className="button-link" href="/setup">Set up a farm · optional guided setup</Link></p>}
       {canWriteHierarchy && <details><summary>Business tools</summary><p><Link href="/integrations">Connect external field tools</Link> · <Link href="/organizations/members">Manage staff and farm access</Link></p></details>}
-      {!!portfolio.length && <section className="panel"><h2>Organization portfolio</h2><div className="cards">{portfolio.map(f=><article className="card" key={f.id}><h3><Link href={`/farms/${f.id}`}>{f.name}</Link></h3><p>{[f.locality,f.admin_district,f.admin_region,f.country].filter(Boolean).join(" · ")||"Location can be added later"}</p><p>{[...new Set([...f.livestock_species,...f.species_present])].join(" · ")||"Add livestock when ready"}</p><p>{f.expected} expected animals · {f.active_cycles} active cycles</p><p>{f.task_exceptions} overdue / blocked tasks · {f.urgent_observations} urgent observations in 7 days</p></article>)}</div><small>Expected totals combine species; compare production performance within a species. Urgent observations are not resolved-alert counts.</small></section>}
+
+      {!!portfolio.length && <section className={`panel dashboard-panel${needsAttention.length?" health-warning":""}`}>
+        <h2>Needs attention</h2>
+        {needsAttention.length
+          ? <ul className="attention-list">{needsAttention.map(item=><li key={item.label}><Link href={item.href}>{item.label} →</Link></li>)}</ul>
+          : <p className="hint">Nothing needs attention right now — all tasks are on track and no urgent observations have come in this week.</p>}
+      </section>}
+
+      {!!portfolio.length && <section className="panel dashboard-panel">
+        <h2>Livestock snapshot</h2>
+        <div className="metrics">
+          <section className="metric"><h2>Expected animals</h2><strong>{totalExpected}</strong><p>Across {portfolio.length} farm{portfolio.length===1?"":"s"}</p></section>
+          <section className="metric"><h2>Active production cycles</h2><strong>{totalActiveCycles}</strong><p>Currently running</p></section>
+          <section className="metric"><h2>Species reared</h2><strong>{speciesPresent.length}</strong><p>{speciesPresent.join(" · ")||"Add livestock when ready"}</p></section>
+        </div>
+      </section>}
+
       {summary && <section className="panel dashboard-panel">
-        <div className="row"><h2>Field operations</h2><Link className="link-label" href="/tasks">Open tasks →</Link></div>
+        <div className="row"><h2>Today</h2><Link className="link-label" href="/tasks">Open tasks →</Link></div>
         <div className="metrics">
           <section className="metric"><h2>Open tasks</h2><strong>{summary.open}</strong><p>Not completed or cancelled</p></section>
           <section className="metric"><h2>Due today</h2><strong>{summary.dueToday}</strong><p>Still open with a due time today</p></section>
@@ -70,6 +96,9 @@ export default async function Page({ params, searchParams }: PageProps) {
           </p>)}
         </div>}
       </section>}
+
+      {!!portfolio.length && <section className="panel dashboard-panel"><h2>Organization portfolio</h2><div className="cards">{portfolio.map(f=><article className="card" key={f.id}><h3><Link href={`/farms/${f.id}`}>{f.name}</Link></h3><p>{[f.locality,f.admin_district,f.admin_region,f.country].filter(Boolean).join(" · ")||"Location can be added later"}</p><p>{[...new Set([...f.livestock_species,...f.species_present])].join(" · ")||"Add livestock when ready"}</p><p>{f.expected} expected animals · {f.active_cycles} active cycles</p><p>{f.task_exceptions} overdue / blocked tasks · {f.urgent_observations} urgent observations in 7 days</p></article>)}</div><small>Expected totals combine species; compare production performance within a species. Urgent observations are not resolved-alert counts.</small></section>}
+
       <div className={`workspace${canWriteHierarchy ? "" : " single"}`}>
         <section>
           <h2>Farms <span className="muted">{farms.length}</span></h2>

@@ -38,7 +38,8 @@ test("create hierarchy, append ledger/count, reconcile and retain after refresh"
   await expect(page.getByLabel("Event type")).toHaveValue("mortality");
   await expect(page.getByText("Record saved to the database. Original evidence retained.")).toHaveCount(0);
   await fitsViewport(page); await page.screenshot({path:testInfo.outputPath("pen-workflow.png"),fullPage:true});
-  const penUrl=page.url(); await page.getByRole("navigation",{name:"Primary"}).getByRole("link",{name:"Farms",exact:true}).click();
+  const penUrl=page.url(); const isMobileNav=(page.viewportSize()?.width??1440)<=680;
+  await page.getByRole("navigation",{name:isMobileNav?"Primary (mobile)":"Primary"}).getByRole("link",{name:"Home",exact:true}).click();
   await page.getByRole("link").filter({has:page.getByRole("heading",{name:`Journey ${key}`,exact:true})}).click();
   await page.getByRole("link").filter({has:page.getByRole("heading",{name:`Zone ${key}`,exact:true})}).click();
   await page.getByRole("link").filter({has:page.getByRole("heading",{name:`Pen ${key}`,exact:true})}).click();
