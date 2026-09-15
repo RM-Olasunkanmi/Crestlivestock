@@ -115,8 +115,9 @@ npm start
 unless `CREST_LOCAL_PRODUCTION_TEST=true`. For loopback-only `npm start` on Windows:
 `$env:CREST_LOCAL_PRODUCTION_TEST='true'; npm start`. The browser test launchers set this themselves.
 Never set that flag in a deployment: use PostgreSQL and real runtime/migration credentials.
-`GET /api/health` checks database/schema access as `crest_app` and returns only `ok` or a 503
-`unavailable`, with no connection details. It is a dependency health check, not a readiness certificate.
+`GET /api/health` is a cheap liveness probe with no database/storage access -- Render's deploy
+health check. `GET /api/readiness` checks database/schema access as `crest_app` and returns only
+`ok` or a 503 `unavailable`, with no connection details. Neither is an SLA/readiness certificate.
 
 Both start scripts bind loopback. Do not expose the unauthenticated demo with a public reverse proxy or hostname override. The build can compile without a database connection; request-time dynamic pages still require migrated, seeded configuration.
 

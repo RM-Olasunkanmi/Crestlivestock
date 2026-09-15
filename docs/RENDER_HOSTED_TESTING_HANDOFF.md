@@ -60,10 +60,15 @@ for local testing of the same script).
 
 ## Health Check
 
-`GET /api/health`. Already appropriate for public hosted testing without modification: returns only
-coarse `ok`/`degraded` status plus `db`/`migrations`/`storage` sub-statuses (`ok`/`unavailable`,
-`current`/`pending`/`unknown`, `configured`/`unconfigured`) -- never a hostname, credential, SQL
-error, or bucket name. Returns HTTP 503 when unhealthy. Use this exact path as Render's health-check
+`GET /api/health` is now a cheap liveness probe: no auth, no database/storage/network access,
+always `200 {"status":"ok"}` while the process is up. Use this exact path as Render's
+`healthCheckPath` -- a deploy-promotion probe that queries the database can time out promotion
+under cold connections/pooler latency, which is why the deep checks were moved out of it.
+
+`GET /api/readiness` carries the previous deep checks: coarse `ok`/`degraded` status plus
+`db`/`migrations`/`storage` sub-statuses (`ok`/`unavailable`, `current`/`pending`/`unknown`,
+`configured`/`unconfigured`) -- never a hostname, credential, SQL error, or bucket name. Returns
+HTTP 503 when unhealthy. Use it for manual/monitoring verification, not as the Render health-check
 path.
 
 ## Environment Variables

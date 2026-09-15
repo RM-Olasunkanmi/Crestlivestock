@@ -77,9 +77,12 @@ record actual query plans and timings here rather than assuming the PGlite-scale
 
 ## Health endpoint
 
-`GET /api/health` connects, runs `SET LOCAL ROLE crest_app`, and does a zero-row `SELECT` against
-`organizations` -- proving the runtime credential and role-switch both work, without leaking
-connection strings, SQL error text or table names to the caller. It returns only `{"status":"ok"}`
-or a 503 with a generic `unavailable` body. This is a dependency health check, not an SLA/readiness
-certificate -- it does not check migration currency or storage reachability. If those are added
-later, keep responses this minimal.
+`GET /api/health` is a cheap liveness probe only -- no database connection, no query, just proof the
+process is running. It is what Render's deploy health check hits (`render.yaml`'s
+`healthCheckPath`), so it must never block on the database.
+
+`GET /api/readiness` is the dependency check: it connects, runs `SET LOCAL ROLE crest_app`, and
+queries `schema_migrations` -- proving the runtime credential and role-switch both work, without
+leaking connection strings, SQL error text or table names to the caller. It returns `{"status":"ok",
+"db":"ok","migrations":"current","storage":"configured"}` or a 503 with generic `unavailable`/
+`pending`/`unconfigured` sub-statuses. Keep those responses this minimal if extended further.

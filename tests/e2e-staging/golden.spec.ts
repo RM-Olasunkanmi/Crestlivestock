@@ -55,7 +55,11 @@ async function newPage(context: BrowserContext) {
 test("E2E-STAGING golden journey uses hosted Postgres, PostGIS, private Storage, and fresh membership checks", async ({ page, browser, request }) => {
   const health = await request.get("/api/health");
   expect(health.status()).toBe(200);
-  await expect(health.json()).resolves.toMatchObject({ status: "ok", db: "ok", migrations: "current", storage: "configured" });
+  await expect(health.json()).resolves.toEqual({ status: "ok" });
+
+  const readiness = await request.get("/api/readiness");
+  expect(readiness.status()).toBe(200);
+  await expect(readiness.json()).resolves.toMatchObject({ status: "ok", db: "ok", migrations: "current", storage: "configured" });
 
   const key = crypto.randomUUID().replaceAll("-", "").slice(0, 10);
   const tag = key.toUpperCase();

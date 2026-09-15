@@ -184,13 +184,19 @@ URLs or raw cookies -- checked line-by-line in `observability.ts`, `auth.ts`, `c
 
 ## Health Check
 
-`GET /api/health` (previously a bare DB-reachability check) now also reports **migrations**
-(`current`/`pending`, comparing `schema_migrations` row count against the number of `.sql` files in
-`db/migrations/`) and **storage** (`configured`/`unconfigured`, a config-presence check only -- no
-network call to Supabase on every health hit). Returns only coarse statuses (`ok`/`degraded`,
-`ok`/`unavailable`, `current`/`pending`/`unknown`, `configured`/`unconfigured`) -- never a hostname,
-credential, SQL error message or bucket name, since this route is unauthenticated and must not become
-a reconnaissance tool. Unhealthy states (db down, or migrations pending) return HTTP 503.
+Split into two endpoints so Render's deploy-promotion probe never blocks on a slow dependency:
+
+- `GET /api/health` -- cheap liveness check. No auth, no database query, no storage/network call, no
+  filesystem read. Always returns `200 {"status":"ok"}` as long as the Next.js process is up. This is
+  Render's `healthCheckPath` (see `render.yaml`).
+- `GET /api/readiness` -- deep dependency check (previously what `/api/health` did). Reports
+  **migrations** (`current`/`pending`, comparing `schema_migrations` row count against the number of
+  `.sql` files in `db/migrations/`) and **storage** (`configured`/`unconfigured`, a config-presence
+  check only -- no network call to Supabase on every hit). Returns only coarse statuses
+  (`ok`/`degraded`, `ok`/`unavailable`, `current`/`pending`/`unknown`, `configured`/`unconfigured`) --
+  never a hostname, credential, SQL error message or bucket name, since this route is unauthenticated
+  and must not become a reconnaissance tool. Unhealthy states (db down, or migrations pending) return
+  HTTP 503. Use this for manual/monitoring verification, not as the deploy health check.
 
 ## Error Boundaries
 
