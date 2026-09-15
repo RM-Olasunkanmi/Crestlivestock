@@ -48,7 +48,7 @@ test("browser writes survive an application process stop and restart", async ({ 
     await page.getByLabel("Organization name").fill(`Restart Org ${key}`);
     await page.getByLabel("Organization slug").fill(account.slug);
     await page.getByRole("button", { name: "Create organization" }).click();
-    await expect(page.getByRole("heading", { name: "Your farms" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Your operation" })).toBeVisible();
     const code = key.toUpperCase();
     await page.getByLabel("Name", { exact: true }).fill("Restart Farm");
     await page.getByLabel("Code", { exact: true }).fill(`RF-${code}`);

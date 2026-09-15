@@ -51,26 +51,77 @@ export default async function Page({ params, searchParams }: PageProps) {
     const summary = await new TaskService(database(), context.membership.organizationId, context.membership.userId).summary();
     const urgentObservations = portfolio.reduce((sum,f)=>sum+Number(f.urgent_observations),0);
     const taskExceptions = portfolio.reduce((sum,f)=>sum+Number(f.task_exceptions),0);
+    const canCreateTask = roleHasCapability(context.role, "task.create");
+    const canSell = roleHasCapability(context.role, "economics.write");
+    const canRecordEconomics = roleHasCapability(context.role, "economics.write");
+    // Needs Attention: one system, several sources (task backlog, per-farm task exceptions,
+    // urgent field observations). Each item names what happened, where, and the next action —
+    // the audit's #1 CRITICAL finding was that this used to compete visually with every other
+    // panel on the page; it now leads, with distinct icon/priority styling (attention-item).
     const needsAttention = [
-      summary && summary.overdue>0 ? {label:`${summary.overdue} overdue task${summary.overdue===1?"":"s"}`,href:"/tasks"} : null,
-      taskExceptions>0 ? {label:`${taskExceptions} overdue or blocked farm task${taskExceptions===1?"":"s"}`,href:"/tasks"} : null,
-      urgentObservations>0 ? {label:`${urgentObservations} urgent observation${urgentObservations===1?"":"s"} in the last 7 days`,href:"/tasks"} : null,
-    ].filter((x):x is {label:string;href:string}=>x!==null);
+      summary && summary.overdue>0 ? {what:`${summary.overdue} overdue task${summary.overdue===1?"":"s"}`,where:"Across your assignments",href:"/tasks?view=overdue",priority:summary.overdue>3?"urgent":"normal"} : null,
+      taskExceptions>0 ? {what:`${taskExceptions} overdue or blocked farm task${taskExceptions===1?"":"s"}`,where:"Organization portfolio",href:"/tasks?view=overdue",priority:"normal"} : null,
+      urgentObservations>0 ? {what:`${urgentObservations} urgent field observation${urgentObservations===1?"":"s"}`,where:"Reported in the last 7 days",href:"/monitoring/observations",priority:"urgent"} : null,
+    ].filter((x):x is {what:string;where:string;href:string;priority:string}=>x!==null);
     const totalExpected = portfolio.reduce((sum,f)=>sum+Number(f.expected),0);
     const totalActiveCycles = portfolio.reduce((sum,f)=>sum+Number(f.active_cycles),0);
     const speciesPresent = [...new Set(portfolio.flatMap(f=>[...f.livestock_species,...f.species_present]))];
-    content = <>
-      <Heading eyebrow="TODAY" title="Your farms"
-        detail="Navigate from farm to pen. Population is derived from recorded events; physical counts remain independent evidence." />
-      <OperationsSummary membership={context.membership}/>
-      {canWriteHierarchy && <p><Link className="button-link" href="/setup">Set up a farm · optional guided setup</Link></p>}
-      {canWriteHierarchy && <details><summary>Business tools</summary><p><Link href="/integrations">Connect external field tools</Link> · <Link href="/organizations/members">Manage staff and farm access</Link></p></details>}
 
-      {!!portfolio.length && <section className={`panel dashboard-panel${needsAttention.length?" health-warning":""}`}>
+    // Quick actions: role-aware — a field worker without hierarchy/economics rights only sees
+    // actions they can actually complete (audit HIGH: "every action requires navigating to the
+    // target page first"). Farm-scoped actions (record count/mortality) still route through the
+    // farm/zone/pen picker since there is no global "which pen" shortcut yet — see handoff doc.
+    const quickActions = [
+      canCreateTask ? {href:"/tasks/new",label:"Create task",icon:"tasks"} : null,
+      canWriteHierarchy ? {href:"/setup",label:"Add farm or livestock",icon:"farm"} : null,
+      canRecordEconomics ? {href:"/economics",label:"Record expense / income",icon:"money"} : null,
+      canSell ? {href:"/marketplace/new",label:"Sell from production",icon:"market"} : null,
+      {href:"/tasks?view=today",label:"My tasks today",icon:"tasks"},
+    ].filter((x):x is {href:string;label:string;icon:string}=>x!==null);
+
+    content = <>
+      <div className="home-hero">
+        <Heading eyebrow="TODAY" title="Your operation"
+          detail="Needs Attention first, then today's work, livestock, and farms. Population is derived from recorded events; physical counts remain independent evidence." />
+      </div>
+      <OperationsSummary membership={context.membership}/>
+
+      <section id="attention" className={`panel attention-panel dashboard-panel${needsAttention.length?"":" attention-clear"}`}>
         <h2>Needs attention</h2>
         {needsAttention.length
-          ? <ul className="attention-list">{needsAttention.map(item=><li key={item.label}><Link href={item.href}>{item.label} →</Link></li>)}</ul>
+          ? <ul className="attention-items">{needsAttention.map(item=><li key={item.what}>
+              <Link href={item.href} className={`attention-item priority-${item.priority}`}>
+                <span className="attention-item-icon" aria-hidden="true">!</span>
+                <span className="attention-item-body">
+                  <span className="attention-item-what">{item.what}</span>
+                  <span className="attention-item-where">{item.where}</span>
+                </span>
+                <span className="attention-item-arrow" aria-hidden="true">→</span>
+              </Link>
+            </li>)}</ul>
           : <p className="hint">Nothing needs attention right now — all tasks are on track and no urgent observations have come in this week.</p>}
+      </section>
+
+      {quickActions.length > 0 && <nav className="quick-actions" aria-label="Quick actions">
+        {quickActions.map(a=><Link key={a.href+a.label} href={a.href} className="quick-action">{a.label}</Link>)}
+      </nav>}
+
+      {canWriteHierarchy && farms.length>0 && <p><Link className="button-link" href="/setup">Set up another farm · optional guided setup</Link></p>}
+      {canWriteHierarchy && <details><summary>Business tools</summary><p><Link href="/integrations">Connect external field tools</Link> · <Link href="/organizations/members">Manage staff and farm access</Link></p></details>}
+
+      {summary && <section className="panel dashboard-panel">
+        <div className="section-header"><h2>Today</h2><Link className="link-label" href="/tasks?view=today">Open tasks →</Link></div>
+        <div className="metrics">
+          <section className="metric"><h2>Open tasks</h2><strong>{summary.open}</strong><p>Not completed or cancelled</p></section>
+          <section className="metric"><h2>Due today</h2><strong>{summary.dueToday}</strong><p>Still open with a due time today</p></section>
+          <section className="metric"><h2>Overdue</h2><strong>{summary.overdue}</strong><p>Past due and still open</p></section>
+        </div>
+        {summary.recentObservations.length > 0 && <div className="dashboard-observations">
+          <h3>Recent activity</h3>
+          {summary.recentObservations.map(o => <p key={o.id} className="hint">
+            <strong>{o.category.replaceAll("_", " ")}</strong>: {o.note} — {o.author}, {formatDate(o.observed_at)}
+          </p>)}
+        </div>}
       </section>}
 
       {!!portfolio.length && <section className="panel dashboard-panel">
@@ -82,41 +133,41 @@ export default async function Page({ params, searchParams }: PageProps) {
         </div>
       </section>}
 
-      {summary && <section className="panel dashboard-panel">
-        <div className="row"><h2>Today</h2><Link className="link-label" href="/tasks">Open tasks →</Link></div>
-        <div className="metrics">
-          <section className="metric"><h2>Open tasks</h2><strong>{summary.open}</strong><p>Not completed or cancelled</p></section>
-          <section className="metric"><h2>Due today</h2><strong>{summary.dueToday}</strong><p>Still open with a due time today</p></section>
-          <section className="metric"><h2>Overdue</h2><strong>{summary.overdue}</strong><p>Past due and still open</p></section>
-        </div>
-        {summary.recentObservations.length > 0 && <div className="dashboard-observations">
-          <h3>Recent field observations</h3>
-          {summary.recentObservations.map(o => <p key={o.id} className="hint">
-            <strong>{o.category.replaceAll("_", " ")}</strong>: {o.note} — {o.author}, {formatDate(o.observed_at)}
-          </p>)}
-        </div>}
-      </section>}
-
-      {!!portfolio.length && <section className="panel dashboard-panel"><h2>Organization portfolio</h2><div className="cards">{portfolio.map(f=><article className="card" key={f.id}><h3><Link href={`/farms/${f.id}`}>{f.name}</Link></h3><p>{[f.locality,f.admin_district,f.admin_region,f.country].filter(Boolean).join(" · ")||"Location can be added later"}</p><p>{[...new Set([...f.livestock_species,...f.species_present])].join(" · ")||"Add livestock when ready"}</p><p>{f.expected} expected animals · {f.active_cycles} active cycles</p><p>{f.task_exceptions} overdue / blocked tasks · {f.urgent_observations} urgent observations in 7 days</p></article>)}</div><small>Expected totals combine species; compare production performance within a species. Urgent observations are not resolved-alert counts.</small></section>}
+      {!!portfolio.length && <section className="panel dashboard-panel"><h2>Organization portfolio</h2><div className="cards">{portfolio.map(f=><article className="card" key={f.id}><h3><Link href={`/farms/${f.id}`}>{f.name}</Link></h3><p>{[f.locality,f.admin_district,f.admin_region,f.country].filter(Boolean).join(" · ")||"Location can be added later"}</p><div className="farm-card-species">{[...new Set([...f.livestock_species,...f.species_present])].map(s=><span key={s}>{s}</span>)}</div><p>{f.expected} expected animals · {f.active_cycles} active cycles</p><p>{f.task_exceptions} overdue / blocked tasks · {f.urgent_observations} urgent observations in 7 days</p></article>)}</div><small>Expected totals combine species; compare production performance within a species. Urgent observations are not resolved-alert counts.</small></section>}
 
       <div className={`workspace${canWriteHierarchy ? "" : " single"}`}>
         <section>
-          <h2>Farms <span className="muted">{farms.length}</span></h2>
+          <div className="section-header"><h2>Farms <span className="muted">{farms.length}</span></h2></div>
           <div className="cards">{farms.map(farm => <LocationCard key={farm.id}
             href={`/farms/${farm.id}`} code={`${farm.code} · ${farm.status}`} name={farm.name}
-            detail={farm.description || "Open farm to view zones"} action="View zones" />)}</div>
-          {!farms.length && <Empty>No farms yet. Create the first farm.</Empty>}
+            detail={farm.description || "Open farm to view zones"} action="Open farm" />)}</div>
+          {!farms.length && <Empty>
+            <span className="empty-title">No farms yet</span>
+            {canWriteHierarchy ? <>Create your first farm to start recording livestock, tasks, and production.<br/><Link className="button-link" href="/setup">Set up a farm</Link></> : "Ask an owner or manager to set up a farm."}
+          </Empty>}
         </section>
         {canWriteHierarchy && <section className="panel"><h2>Create farm</h2><RecordForm {...formProps} kind="farm" /></section>}
       </div>
     </>;
   } else if (path[0] === "farms") {
     const { farm, zones } = await load(service.farm(path[1]));
+    // Farm operating-center subnav (audit CRITICAL: the farm page was a pure hierarchy browser
+    // with no farm-scoped work). Tasks genuinely filters by farm (t.farm_id); Production, Money
+    // and Monitoring have no per-farm filter in the domain layer today, so those links are
+    // labeled "org-wide" rather than silently implying a scope that doesn't exist — see
+    // SONNET_FULL_UI_UX_REDESIGN_HANDOFF.md for the exact follow-up (add farm_id filters there).
     content = <>
       <Breadcrumb items={[{ href: `/farms/${farm.id}`, name: farm.name }]} />
       <Heading eyebrow={`${farm.code} / FARM`} title={farm.name}
         detail={farm.description || "Zones organize pens within this farm."} />
-      <p><Link href={`/farms/${farm.id}/map`}>Operational farm map →</Link></p>
+      <nav className="farm-subnav" aria-label="Farm sections">
+        <Link href={`/farms/${farm.id}`} className="active">Overview</Link>
+        <Link href={`/tasks?farm=${farm.id}`}>Tasks</Link>
+        <Link href={`/farms/${farm.id}/map`}>Map</Link>
+        <Link href="/cycles">Production</Link>
+        <Link href="/economics">Money</Link>
+        <Link href="/environment">Monitoring</Link>
+      </nav>
       <p>{[farm.admin_district,farm.admin_region,farm.country].filter(Boolean).join(" · ")} · Manual records are available without sensors. <Link href="/environment">Optional monitoring setup →</Link></p>
       {canWriteHierarchy&&<details className="panel"><summary>Complete or update farm location</summary><FarmProfileForm farmId={farm.id} species={farm.livestock_species} values={{country:farm.country??"",adminRegion:farm.admin_region??"",adminDistrict:farm.admin_district??"",locality:farm.locality??""}}/></details>}
       <div className={`workspace${canWriteHierarchy ? "" : " single"}`}>

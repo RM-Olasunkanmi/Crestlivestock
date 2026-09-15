@@ -21,12 +21,19 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
   const { service, membership } = await resolveTaskContext();
   const canSeeAll = roleHasCapability(membership.role, "task.read_all");
   const canCreate = roleHasCapability(membership.role, "task.create");
-  const view = sp.view ?? "active";
+  const view = sp.view ?? "today";
   const page = sp.page ? Number(sp.page) || 1 : 1;
   const rows = await service.list({ view, status: sp.status || undefined, assignee: sp.assignee || undefined, farm: sp.farm || undefined, priority: sp.priority || undefined, page });
   const hasMore = rows.length > 30;
   const items = rows.slice(0, 30);
   const options = canSeeAll ? await service.options() : null;
+  const returnTo = pagerHref(sp, page);
+  const emptyCopy: Record<string, string> = {
+    today: "Nothing due today. Check Upcoming for what's next, or Overdue if something slipped.",
+    overdue: "Nothing overdue — good place to be.",
+    upcoming: "No upcoming tasks scheduled yet.",
+    completed: "No completed tasks in this range yet.",
+  };
 
   return <>
     {sp.saved === "1" && <p role="status" className="success">Task saved.</p>}
@@ -38,8 +45,8 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
     <TaskFilters view={view} status={sp.status} assignee={sp.assignee} farm={sp.farm} priority={sp.priority}
       canSeeAll={canSeeAll} farms={options?.farms ?? []} members={options?.members ?? []} />
     <div className="task-list">
-      {items.map(task => <TaskCard key={task.id} task={task} />)}
-      {!items.length && <Empty>No tasks match this view.</Empty>}
+      {items.map(task => <TaskCard key={task.id} task={task} returnTo={returnTo} />)}
+      {!items.length && <Empty>{emptyCopy[view] ?? "No tasks match this view."}</Empty>}
     </div>
     {(page > 1 || hasMore) && <nav className="pager">
       {page > 1 && <Link href={pagerHref(sp, page - 1)}>← Newer</Link>}

@@ -20,7 +20,7 @@ async function login(page: Page, email: string) {
 }
 async function openOrganization(page: Page, organizationName: string) {
   await page.getByRole("heading", { name: organizationName, exact: true }).locator("..").getByRole("button", { name: "Open" }).click();
-  await expect(page.getByRole("heading", { name: "Your farms" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your operation" })).toBeVisible();
 }
 
 test("signed-out visitors are redirected to /login for every operational route, with no unauthenticated DEMO fallback", async ({ page }) => {
@@ -39,7 +39,7 @@ test("owner signs up, builds a hierarchy in their own organization, and records 
   await page.getByLabel("Organization slug").fill(owner.slug);
   await page.getByRole("button", { name: "Create organization" }).click();
 
-  await expect(page.getByRole("heading", { name: "Your farms" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your operation" })).toBeVisible();
   await page.getByLabel("Name", { exact: true }).fill("Owner Farm");
   await page.getByLabel("Code", { exact: true }).fill("OWNFARM");
   await page.getByRole("button", { name: "Save farm", exact: true }).click();
@@ -74,7 +74,7 @@ test("a suspended member loses access, and cross-tenant access is denied end to 
   await page.getByLabel("Organization name").fill(orgName);
   await page.getByLabel("Organization slug").fill(owner.slug);
   await page.getByRole("button", { name: "Create organization" }).click();
-  await expect(page.getByRole("heading", { name: "Your farms" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your operation" })).toBeVisible();
   await page.getByLabel("Name", { exact: true }).fill("Farm"); await page.getByLabel("Code", { exact: true }).fill("F1"); await page.getByRole("button", { name: "Save farm", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Farm", exact: true })).toBeVisible();
   await page.getByLabel("Name", { exact: true }).fill("Zone"); await page.getByLabel("Code", { exact: true }).fill("Z1"); await page.getByRole("button", { name: "Save zone", exact: true }).click();
@@ -91,7 +91,7 @@ test("a suspended member loses access, and cross-tenant access is denied end to 
   await page.getByLabel("Organization name").fill("Worker's Own Org");
   await page.getByLabel("Organization slug").fill(worker.slug);
   await page.getByRole("button", { name: "Create organization" }).click();
-  await expect(page.getByRole("heading", { name: "Your farms" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your operation" })).toBeVisible();
   // Before any invite, the worker cannot open the owner's pen by guessing its URL.
   await page.goto(penUrl);
   await expect(page.getByRole("heading", { name: "Location not found" })).toBeVisible();

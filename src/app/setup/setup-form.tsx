@@ -41,8 +41,8 @@ export function SetupForm({requestId}:{requestId:string}) {
         <small>Zero means no opening record. A positive quantity creates an official manual opening balance.</small>
       </fieldset>;})}
     </section>}
-    <section className="onboarding-step" aria-labelledby="step-automation">
-      <h2 id="step-automation" className="onboarding-step-title">5 · Automation (optional)</h2>
+    <section className="onboarding-step onboarding-step-optional" aria-labelledby="step-automation">
+      <h2 id="step-automation" className="onboarding-step-title">5 · Automation <span className="badge onboarding-optional-badge">Optional — not required to finish</span></h2>
       <label>Do you have Crest sensors or monitoring devices?<select name="sensors"><option value="not_now">Not now</option><option value="later">Set up later</option><option value="connect">Yes, connect after setup</option></select></label>
       <p className="hint">Choosing a device option does not activate automation. Your farm remains fully usable with manual records.</p>
     </section>

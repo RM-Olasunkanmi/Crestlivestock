@@ -78,6 +78,18 @@ export async function transitionTaskAction(_state: TaskFormState, data: FormData
   redirect(`/tasks/${submitted.id}?saved=1`);
 }
 
+// One-click transition from a task list/card (e.g. "Start" / "Mark complete") — same transition
+// rules as transitionTaskAction, but returns to the list instead of the detail page so field
+// workers can move through several tasks without a detail-page detour. Only reachable for
+// transitions that don't require a note (blocked/cancelled still require the full form).
+export async function quickTransitionAction(data: FormData): Promise<void> {
+  const submitted = values(data, ["id", "status", "returnTo"]);
+  const { service } = await resolveTaskContext();
+  await service.transition({ id: submitted.id, status: submitted.status, note: "" });
+  revalidatePath("/tasks");
+  redirect(submitted.returnTo || "/tasks");
+}
+
 const observationFields = ["farmId", "zoneId", "penId", "taskId", "category", "severity", "note", "observedAt"];
 
 export async function observeAction(_state: TaskFormState, data: FormData): Promise<TaskFormState> {

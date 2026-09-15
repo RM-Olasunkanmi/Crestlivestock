@@ -31,7 +31,7 @@ export default async function MarketplacePage({ searchParams }: { searchParams: 
       <MarketFilters values={filters} speciesOptions={speciesOptions} />
       {can && <div className="market-toolbar-actions">
         <Link href="/marketplace/new" className="button-link">Sell from production</Link>
-        <Link href="/marketplace/mine" className="link-button">My listings & orders</Link>
+        <Link href="/marketplace/mine" className="button-secondary">My listings & orders</Link>
       </div>}
     </div>
     <nav className="market-categories" aria-label="Categories">
@@ -40,7 +40,12 @@ export default async function MarketplacePage({ searchParams }: { searchParams: 
     </nav>
     <section>
       {!listings.length
-        ? <Empty>No products match this search. Try clearing a filter or browsing all locations.</Empty>
+        ? <Empty>
+            <span className="empty-title">{Object.keys(filters).length ? "No products match these filters" : "No products listed yet"}</span>
+            {Object.keys(filters).length
+              ? <>Try clearing a filter or browsing all categories.<br/><Link className="button-secondary" href="/marketplace">Clear filters</Link></>
+              : "Check back soon, or list your own production if you sell livestock or farm products."}
+          </Empty>
         : <div className="market-grid">{listings.map(l => <MarketListingCard key={l.id} listing={l} />)}</div>}
     </section>
   </>;

@@ -31,7 +31,7 @@ export const observationSchema = scopeSchema.extend({
   note: z.string().trim().min(1).max(4000), observedAt: z.iso.datetime().refine(v => Date.parse(v) <= Date.now(), "Observed time cannot be in the future"),
 }).strict().refine(v => !v.penId || !!v.zoneId, { path: ["penId"], message: "Choose a zone for this pen" });
 export const taskFilterSchema = z.object({
-  view: z.enum(["active", "mine", "open", "in_progress", "overdue", "completed", "all"]).default("active"),
+  view: z.enum(["active", "mine", "today", "upcoming", "open", "in_progress", "overdue", "completed", "all"]).default("today"),
   status: z.enum(taskStatuses).optional(), assignee: z.uuid().optional(), farm: z.uuid().optional(),
   priority: z.enum(priorities).optional(), page: z.coerce.number().int().min(1).max(10000).default(1),
 }).strict();

@@ -16,7 +16,7 @@ test("create hierarchy, append ledger/count, reconcile and retain after refresh"
   await page.getByLabel("Organization name").fill(`Journey Org ${key}`);
   await page.getByLabel("Organization slug").fill(account.slug);
   await page.getByRole("button",{name:"Create organization"}).click();
-  await expect(page.getByRole("heading",{name:"Your farms"})).toBeVisible(); await fitsViewport(page);
+  await expect(page.getByRole("heading",{name:"Your operation"})).toBeVisible(); await fitsViewport(page);
   await page.getByLabel("Name",{exact:true}).fill(`Journey ${key}`); await page.getByLabel("Code",{exact:true}).fill(`F-${key}`); await page.getByRole("button",{name:"Save farm",exact:true}).click();
   await expect(page.getByRole("heading",{name:`Journey ${key}`,exact:true})).toBeVisible(); await fitsViewport(page);
   await page.getByLabel("Name",{exact:true}).fill(`Zone ${key}`); await page.getByLabel("Code",{exact:true}).fill(`Z-${key}`); await page.getByRole("button",{name:"Save zone",exact:true}).click();
@@ -38,7 +38,7 @@ test("create hierarchy, append ledger/count, reconcile and retain after refresh"
   await expect(page.getByLabel("Event type")).toHaveValue("mortality");
   await expect(page.getByText("Record saved to the database. Original evidence retained.")).toHaveCount(0);
   await fitsViewport(page); await page.screenshot({path:testInfo.outputPath("pen-workflow.png"),fullPage:true});
-  const penUrl=page.url(); const isMobileNav=(page.viewportSize()?.width??1440)<=680;
+  const penUrl=page.url(); const isMobileNav=(page.viewportSize()?.width??1440)<1024;
   await page.getByRole("navigation",{name:isMobileNav?"Primary (mobile)":"Primary"}).getByRole("link",{name:"Home",exact:true}).click();
   await page.getByRole("link").filter({has:page.getByRole("heading",{name:`Journey ${key}`,exact:true})}).click();
   await page.getByRole("link").filter({has:page.getByRole("heading",{name:`Zone ${key}`,exact:true})}).click();

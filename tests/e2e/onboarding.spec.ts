@@ -15,7 +15,7 @@ test("guided setup: Nigeria state selection filters the LGA list, and the farm s
   await page.getByLabel("Organization name").fill("Setup Journey Farms");
   await page.getByLabel("Organization slug").fill(owner.slug);
   await page.getByRole("button", { name: "Create organization" }).click();
-  await expect(page.getByRole("heading", { name: "Your farms" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your operation" })).toBeVisible();
 
   await page.getByRole("link", { name: "Set up a farm", exact: false }).click();
   await expect(page.getByRole("heading", { name: "Set up your farm" })).toBeVisible();
@@ -53,7 +53,7 @@ test("map picker: dropping a pin fills the location fields without the user ever
   await page.getByLabel("Organization name").fill("Map Picker Farms");
   await page.getByLabel("Organization slug").fill(owner.slug);
   await page.getByRole("button", { name: "Create organization" }).click();
-  await expect(page.getByRole("heading", { name: "Your farms" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your operation" })).toBeVisible();
 
   await page.getByLabel("Name", { exact: true }).fill("Map Farm");
   await page.getByLabel("Code", { exact: true }).fill("MAPFARM");

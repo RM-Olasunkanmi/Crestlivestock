@@ -24,7 +24,7 @@ async function signUpFresh(page: Page, account: { email: string; slug: string },
   await page.getByLabel("Organization name").fill(orgName);
   await page.getByLabel("Organization slug").fill(account.slug);
   await page.getByRole("button", { name: "Create organization" }).click();
-  await expect(page.getByRole("heading", { name: "Your farms" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your operation" })).toBeVisible();
 }
 async function login(page: Page, email: string) {
   await page.goto("/login");
@@ -35,7 +35,7 @@ async function login(page: Page, email: string) {
 }
 async function openOrganization(page: Page, organizationName: string) {
   await page.getByRole("heading", { name: organizationName, exact: true }).locator("..").getByRole("button", { name: "Open" }).click();
-  await expect(page.getByRole("heading", { name: "Your farms" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your operation" })).toBeVisible();
 }
 
 // Journeys A (sell from production), B (buyer discovery + order) and C (location privacy),

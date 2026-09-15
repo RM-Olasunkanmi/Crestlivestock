@@ -85,8 +85,10 @@ export class TaskService {
       const params: unknown[] = []; const clauses: string[] = [];
       const where = (sql: string, value: unknown) => { params.push(value); clauses.push(sql.replace("?", `$${params.length}`)); };
       if (!roleHasCapability(role, "task.read_all") || v.view === "mine") where("t.assigned_to_user_id=?", this.userId);
-      if (["active", "mine", "overdue"].includes(v.view)) clauses.push("t.status NOT IN ('completed','cancelled')");
+      if (["active", "mine", "overdue", "today", "upcoming"].includes(v.view)) clauses.push("t.status NOT IN ('completed','cancelled')");
       if (v.view === "overdue") clauses.push("t.due_at<clock_timestamp()");
+      if (v.view === "today") clauses.push("(t.due_at IS NULL OR t.due_at::date=clock_timestamp()::date)");
+      if (v.view === "upcoming") clauses.push("t.due_at>clock_timestamp() AND t.due_at::date<>clock_timestamp()::date");
       if (["open", "in_progress", "completed"].includes(v.view)) where("t.status=?", v.view);
       if (v.status) where("t.status=?", v.status);
       if (v.assignee) where("t.assigned_to_user_id=?", v.assignee);
