@@ -13,6 +13,8 @@ export default defineConfig({
     { name: "expansion", testMatch: "expansion.spec.ts", use: { viewport: { width:375,height:812 } } },
     { name: "spatial", testMatch: "spatial.spec.ts", use: { viewport: { width:375,height:812 } } },
     { name: "onboarding", testMatch: "onboarding.spec.ts", use: { viewport: { width:375,height:812 } } },
+    { name: "marketplace-mobile", testMatch: "marketplace.spec.ts", use: { viewport: { width:375,height:812 } } },
+    { name: "marketplace-desktop", testMatch: "marketplace.spec.ts", use: { viewport: { width:1440,height:900 } } },
   ],
   webServer: {
     command: "npx tsx scripts/e2e-server.ts", url: "http://127.0.0.1:3100", reuseExistingServer: false, timeout: 120000,

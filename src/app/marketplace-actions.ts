@@ -19,5 +19,5 @@ export async function marketplaceAction(kind:string,state:ProductState,data:Form
   else if(kind==="revenue")await s.revenue(v.id);
   else throw new DomainError("Unknown marketplace action");
  }catch(e){const code=typeof e==="object"&&e!==null&&"code" in e?e.code:null;return {error:e instanceof ZodError?e.issues.map(i=>i.message).join("; "):e instanceof DomainError||e instanceof AuthorizationError?e.message:code==="23505"?"This request or active livestock listing already exists. Check your listings and orders.":code==="23514"?"Check availability, quantity, order status and your ledger currency before retrying.":code==="42501"?"Only the authorized buyer or seller can perform this action.":`Unable to save (ref: ${logActionFailure("marketplace",e)})`,values:v,attempt:state.attempt+1};}
- revalidatePath("/","layout");redirect("/marketplace");
+ revalidatePath("/","layout");redirect("/marketplace/mine");
 }

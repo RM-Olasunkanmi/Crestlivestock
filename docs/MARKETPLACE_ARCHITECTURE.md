@@ -1,8 +1,12 @@
 # Marketplace architecture
 
-Status: **WORKING** for domestic listing/discovery/order lifecycle and sell-from-production.
+Status: **WORKING** for domestic listing/discovery/order lifecycle, sell-from-production, and (as of
+the market-experience overhaul, `docs/MARKET_EXPERIENCE.md`) a real catalogue-style buyer UI with
+search/category/species/state/LGA filtering and a dedicated seller management screen.
 **NOT IMPLEMENTED**: payments (see `docs/MARKETPLACE_PAYMENTS_ARCHITECTURE.md`), trust/verification
-badges, and international/export-specific metadata.
+badges, international/export-specific metadata, listing photos, radius/map search (see
+`docs/MARKET_LOCATION_PRIVACY.md`), and real external-marketplace integration (see
+`docs/EXTERNAL_MARKET_CONNECTORS.md`).
 
 ## Listings (migration `018_production_marketplace.sql`, `src/domain/marketplace.ts`, `src/server/marketplace.ts`)
 
@@ -36,14 +40,21 @@ through any marketplace read path — see "Public-safe discovery" below.
 
 ## Public-safe discovery
 
-`discover_livestock_listings(species, country, region)` is a `SECURITY DEFINER` SQL function, not
-a raw table grant. It is a deliberate public-safe projection: it returns only
+`discover_livestock_listings(species, country, region, district, category, search)` is a
+`SECURITY DEFINER` SQL function, not a raw table grant (widened from a 3-param to 6-param signature
+in migration `022_marketplace_experience.sql` for the market-experience overhaul,
+`docs/MARKET_EXPERIENCE.md`). It is a deliberate public-safe projection: it returns only
 title/description/category/species/quantity-available (net of accepted+fulfilled orders,
 computed live)/unit/minimum order/price/currency/public location fields/fulfillment/reach/
-availability — no organization id, farm id, pen id, exact coordinates, photos, or internal notes.
-`MarketplaceService.discover()` calls this function; RLS on the underlying tables still applies to
-every other read path. This satisfies "do not just disable RLS for public listings" — a narrow
-function stands in for a public read grant.
+availability/**seller organization display name** — no organization id, farm id, pen id, exact
+coordinates, photos, or internal notes. `district` only ever matches a listing whose seller chose
+`public_precision='district'` — see `docs/MARKET_LOCATION_PRIVACY.md`. `search` is a plain
+`ILIKE` over title/description/species, not semantic search. A sibling function,
+`public_listing_detail(id)`, returns the identical projection for a single listing (the market
+detail page, `/marketplace/[id]`) so a listing URL never needs a tenant-scoped fallback read.
+`MarketplaceService.discover()`/`.listing()` call these functions; RLS on the underlying tables
+still applies to every other read path. This satisfies "do not just disable RLS for public
+listings" — a narrow function stands in for a public read grant.
 
 **`reach` is stored and returned but not enforced (corrected `docs/PROGRESSIVE_ONBOARDING.md`-style
 overstatement, see `docs/PRODUCT_VISION_ADVERSARIAL_AUDIT.md` Medium Finding M4).** The system has
@@ -93,13 +104,33 @@ silently created — a human must call it. `marketplace_revenue_links` rows are 
   logistics terms) — `reach` stops at `national`. **NOT IMPLEMENTED.**
 - **Trust/verification badges** (account verified, completed-transaction count, seller rating) —
   no such fields exist yet. **NOT IMPLEMENTED.**
-- **Marketplace UI polish** — `/marketplace` and `/marketplace/new` exist and work end-to-end for
-  create/discover/order, but there is no photo upload on listings yet, no saved-search, and no
-  buyer-facing order history screen beyond the raw `orders()` list. **PARTIALLY WORKING** on UI
-  completeness even though the domain/service layer is solid.
+- **Listing photos** — no photo column, no upload flow; a species-glyph placeholder stands in on
+  every card and the detail page. **NOT IMPLEMENTED** — see `docs/MARKET_EXPERIENCE.md`.
+- **Radius/"nearby" and map search** — listings carry only state/LGA text, never a coordinate, so
+  there is nothing to plot or measure distance against without a new, separately-consented public
+  location field. **NOT IMPLEMENTED** — see `docs/MARKET_LOCATION_PRIVACY.md` for the full
+  reasoning.
+- **Multi-step sell wizard** — `/marketplace/new` is one confirm-style form pre-filled from the
+  chosen pen/cycle, not a guided multi-screen flow. **PARTIALLY WORKING.**
+- **Real external marketplace integration** — `src/server/external-market-connectors.ts` defines
+  the adapter interface a real integration would implement, plus a working CSV/JSON export for
+  manual re-listing elsewhere. No platform is actually integrated. **ARCHITECTURE READY, NOT
+  INTEGRATED** — see `docs/EXTERNAL_MARKET_CONNECTORS.md`.
+- **Marketplace UI as a catalogue** — as of the market-experience overhaul (`docs/MARKET_EXPERIENCE.md`),
+  `/marketplace` (buyer catalogue: search/category/species/state/LGA filters, product cards),
+  `/marketplace/[id]` (listing detail), `/marketplace/mine` (seller listings + orders, split from
+  buyer browsing) and `/marketplace/new` (sell-from-production) all exist and work end-to-end.
+  **WORKING**, superseding the earlier "no saved-search, no buyer order history screen" gap — order
+  history now lives on `/marketplace/mine` for both buyer and seller roles (saved search is still
+  not implemented).
 
 ## Tests
 
 `tests/marketplace-database.test.ts` covers cross-tenant ownership/write denial, viewer-role
-denial, and (per the full test list) listing-from-production, nearby/discovery filtering, order
-lifecycle, and public-safe projection field limits.
+denial, listing-from-production, discovery filtering (species/country/region/**district/
+category/search**), order lifecycle, and public-safe projection field limits (including the added
+**seller name is present but no operational id is**, and **district-precision listings are only
+discoverable by their exact district**). `tests/marketplace-taxonomy.test.ts` unit-tests the
+availability/money/category helpers. `tests/e2e/marketplace.spec.ts` (desktop + mobile Playwright
+projects) exercises sell → publish → buyer discover/search → order → seller accept end-to-end,
+asserting the buyer's rendered page never contains the seller's real LGA.

@@ -3,11 +3,12 @@ import { listingSchema,orderSchema,orderTransitionSchema } from "../domain/marke
 import { OperationScope } from "./operation-scope";
 import { DomainError } from "./livestock";
 import { resolveSpeciesProfile } from "../domain/species";
-export type PublicListing={id:string;title:string;description:string;category:string;species:string;quantity:string;unit:string;minimum_order:string;price:string;currency:string;public_country:string;public_region:string;public_district:string;fulfillment:string;reach:string;available_from:string;available_until:string|null};
+export type PublicListing={id:string;title:string;description:string;category:string;species:string;quantity:string;unit:string;minimum_order:string;price:string;currency:string;public_country:string;public_region:string;public_district:string;fulfillment:string;reach:string;available_from:string;available_until:string|null;seller_name:string};
 export type Listing=PublicListing&{organization_id:string;farm_id:string;zone_id:string;pen_id:string;cycle_id:string|null;status:string};
 export type MarketOrder={id:string;listing_id:string;seller_organization_id:string;seller_farm_id:string;buyer_organization_id:string;quantity:string;price:string;currency:string;fulfillment:string;note:string;status:string};
 export class MarketplaceService extends OperationScope {
- discover(input:unknown={}){const v=z.object({species:z.string().max(80).default(""),country:z.string().max(120).default(""),region:z.string().max(120).default("")}).strict().parse(input);return this.scoped(null,tx=>tx.query<PublicListing>("SELECT * FROM discover_livestock_listings($1,$2,$3)",[v.species,v.country,v.region]));}
+ discover(input:unknown={}){const v=z.object({species:z.string().max(80).default(""),country:z.string().max(120).default(""),region:z.string().max(120).default(""),district:z.string().max(120).default(""),category:z.string().max(40).default(""),search:z.string().max(160).default("")}).strict().parse(input);return this.scoped(null,tx=>tx.query<PublicListing>("SELECT * FROM discover_livestock_listings($1,$2,$3,$4,$5,$6)",[v.species,v.country,v.region,v.district,v.category,v.search]));}
+ listing(id:string){z.uuid().parse(id);return this.scoped(null,async tx=>(await tx.query<PublicListing>("SELECT * FROM public_listing_detail($1)",[id]))[0]??null);}
  mine(){return this.scoped("economics.read",tx=>tx.query<Listing>("SELECT * FROM marketplace_listings ORDER BY created_at DESC LIMIT 100"));}
  create(input:unknown){const v=listingSchema.parse(input);return this.scoped("economics.write",async tx=>{
   const [p]=await tx.query<{species:string;farm_id:string;zone_id:string;country:string|null;admin_region:string|null;admin_district:string|null}>("SELECT p.species,z.farm_id,p.zone_id,f.country,f.admin_region,f.admin_district FROM pens p JOIN zones z ON z.id=p.zone_id JOIN farms f ON f.id=z.farm_id WHERE p.id=$1",[v.penId]);if(!p)throw new DomainError("Production area not found");
