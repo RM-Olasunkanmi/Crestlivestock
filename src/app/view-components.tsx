@@ -11,9 +11,15 @@ export function Breadcrumb({ items }: { items: { href: string; name: string }[] 
   </nav>;
 }
 
-export function Heading({ eyebrow, title, detail }: { eyebrow: string; title: string; detail: string }) {
+// `scope` names the farm this page's data is drawn from, or null for an explicit "All farms"
+// aggregate -- the #1 CRITICAL audit finding was that a page could look farm-scoped while quietly
+// serving organization-wide data. Omit `scope` entirely for pages with no farm concept at all
+// (e.g. Home, Market); pass it whenever the page's data is filtered by farm one way or the other.
+export function Heading({ eyebrow, title, detail, scope }: { eyebrow: string; title: string; detail: string; scope?: { id: string; name: string } | null }) {
   return <div className="heading">
-    <p className="eyebrow">{eyebrow}</p><h1>{title}</h1><p>{detail}</p>
+    <p className="eyebrow">{eyebrow}</p><h1>{title}</h1>
+    {scope !== undefined && <p className="heading-scope">{scope ? scope.name : "All farms"}</p>}
+    <p>{detail}</p>
   </div>;
 }
 

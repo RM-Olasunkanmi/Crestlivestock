@@ -48,20 +48,22 @@ export async function recordEconomicsAction(state:ProductState,data:FormData):Pr
   const v=submitted(data);
   try {const {membership:m}=await resolveContext();await new EconomicsService(database(),m.organizationId,m.userId).record({id:v.id,farmId:v.farmId,zoneId:v.zoneId||null,penId:v.penId||null,cycleId:v.cycleId||null,kind:v.kind,category:v.category,amount:v.amount,currency:v.currency,quantity:v.quantity||null,unit:v.unit||null,description:v.description,occurredAt:time(v.occurredAt)});}
   catch(error){return failure(error,v,state);}
-  revalidatePath('/', 'layout');redirect('/economics');
+  // Land back on the farm-scoped Money view for the farm the entry was recorded against, rather
+  // than dropping the operator into the org-wide ledger they may not have been looking at.
+  revalidatePath('/', 'layout');redirect(`/economics?farm=${v.farmId}`);
 }
 export async function reverseEconomicsAction(state:ProductState,data:FormData):Promise<ProductState> {
-  const v=submitted(data);
-  try {const {membership:m}=await resolveContext();await new EconomicsService(database(),m.organizationId,m.userId).reverse({id:v.id,recordId:v.recordId,reason:v.reason});}
+  const v=submitted(data);let farmId:string;
+  try {const {membership:m}=await resolveContext();const reversal=await new EconomicsService(database(),m.organizationId,m.userId).reverse({id:v.id,recordId:v.recordId,reason:v.reason});farmId=reversal.farm_id;}
   catch(error){return failure(error,v,state);}
-  revalidatePath('/', 'layout');redirect('/economics');
+  revalidatePath('/', 'layout');redirect(`/economics?farm=${farmId}`);
 }
 export async function createCycleAction(state:ProductState,data:FormData):Promise<ProductState> {
   const v=submitted(data);let id:string;
   try {const {membership:m}=await resolveContext();const service=new CycleService(database(),m.organizationId,m.userId);
     id=(await service.create({id:v.id,farmId:v.farmId,zoneId:v.zoneId||null,penId:v.penId||null,name:v.name,code:v.code,species:v.species,productionType:v.productionType,startAt:time(v.startAt),plannedEndAt:v.plannedEndAt?time(v.plannedEndAt):null,notes:v.notes})).id;
   } catch(error){return failure(error,v,state);}
-  revalidatePath('/', 'layout');redirect(`/cycles/${id}`);
+  revalidatePath('/', 'layout');redirect(`/cycles/${id}`); // cycle detail itself is not farm-scoped; the cycle carries its own farm_id
 }
 export async function transitionCycleAction(state:ProductState,data:FormData):Promise<ProductState> {
   const v=submitted(data);

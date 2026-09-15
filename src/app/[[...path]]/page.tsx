@@ -152,10 +152,10 @@ export default async function Page({ params, searchParams }: PageProps) {
   } else if (path[0] === "farms") {
     const { farm, zones } = await load(service.farm(path[1]));
     // Farm operating-center subnav (audit CRITICAL: the farm page was a pure hierarchy browser
-    // with no farm-scoped work). Tasks genuinely filters by farm (t.farm_id); Production, Money
-    // and Monitoring have no per-farm filter in the domain layer today, so those links are
-    // labeled "org-wide" rather than silently implying a scope that doesn't exist — see
-    // SONNET_FULL_UI_UX_REDESIGN_HANDOFF.md for the exact follow-up (add farm_id filters there).
+    // with no farm-scoped work). Tasks, Production, Money and Monitoring all genuinely filter by
+    // farm now (farm_id filters added to CycleService/EconomicsService/SensorService — see
+    // docs/FARM_CONTEXT_ARCHITECTURE.md), so every link below carries `?farm=` and lands the user
+    // on that farm's own data, never an org-wide aggregate they didn't ask for.
     content = <>
       <Breadcrumb items={[{ href: `/farms/${farm.id}`, name: farm.name }]} />
       <Heading eyebrow={`${farm.code} / FARM`} title={farm.name}
@@ -164,11 +164,11 @@ export default async function Page({ params, searchParams }: PageProps) {
         <Link href={`/farms/${farm.id}`} className="active">Overview</Link>
         <Link href={`/tasks?farm=${farm.id}`}>Tasks</Link>
         <Link href={`/farms/${farm.id}/map`}>Map</Link>
-        <Link href="/cycles">Production</Link>
-        <Link href="/economics">Money</Link>
-        <Link href="/environment">Monitoring</Link>
+        <Link href={`/cycles?farm=${farm.id}`}>Production</Link>
+        <Link href={`/economics?farm=${farm.id}`}>Money</Link>
+        <Link href={`/environment?farm=${farm.id}`}>Monitoring</Link>
       </nav>
-      <p>{[farm.admin_district,farm.admin_region,farm.country].filter(Boolean).join(" · ")} · Manual records are available without sensors. <Link href="/environment">Optional monitoring setup →</Link></p>
+      <p>{[farm.admin_district,farm.admin_region,farm.country].filter(Boolean).join(" · ")} · Manual records are available without sensors. <Link href={`/environment?farm=${farm.id}`}>Optional monitoring setup →</Link></p>
       {canWriteHierarchy&&<details className="panel"><summary>Complete or update farm location</summary><FarmProfileForm farmId={farm.id} species={farm.livestock_species} values={{country:farm.country??"",adminRegion:farm.admin_region??"",adminDistrict:farm.admin_district??"",locality:farm.locality??""}}/></details>}
       <div className={`workspace${canWriteHierarchy ? "" : " single"}`}>
         <section>

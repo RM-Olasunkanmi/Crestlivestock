@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { database } from "./database";
-import { LivestockService } from "./livestock";
+import { LivestockService, type Farm } from "./livestock";
 import { TaskService } from "./tasks";
 import { currentUser, requireMembership, serviceFor, type Membership } from "./auth";
 import type { Role } from "../domain/auth";
@@ -36,4 +36,17 @@ export async function resolveTaskContext(): Promise<{ service: TaskService; memb
   try { membership = await requireMembership(user.organizationId); }
   catch { redirect("/organizations"); }
   return { service: new TaskService(database(), membership.organizationId, membership.userId), membership };
+}
+
+// The single place a browser-supplied `?farm=` query value becomes a trusted farm scope. It is
+// never passed straight into a service filter: this re-resolves the id through LivestockService,
+// which re-checks organization membership on every call and only returns rows belonging to the
+// caller's own organization (RLS + explicit WHERE). A malformed id, a farm from another
+// organization, or a farm that no longer exists all resolve the same way -- silently to `null`,
+// which every farm-scoped page treats as "All farms" rather than surfacing an error for what is,
+// from the caller's side, indistinguishable from a stale bookmark or a tampered link.
+export async function resolveFarmScope(service: LivestockService, rawFarmId: string | undefined | null): Promise<Farm | null> {
+  if (!rawFarmId) return null;
+  try { return (await service.farm(rawFarmId)).farm; }
+  catch { return null; }
 }

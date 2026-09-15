@@ -1,15 +1,18 @@
 import Link from "next/link";
-import { resolveContext } from "../../../server/context";
+import { resolveContext, resolveFarmScope } from "../../../server/context";
 import { database } from "../../../server/database";
 import { AnimalIntelligenceService } from "../../../server/animal-intelligence";
 import { roleHasCapability } from "../../../domain/auth";
 import { ProductForm } from "../../product-form";
 import { animalAction } from "../../animal-actions";
 import { Heading,formatDate } from "../../view-components";
-export default async function ObservationsPage(){
- const {membership:m}=await resolveContext();const rows=await new AnimalIntelligenceService(database(),m.organizationId,m.userId).list();
- return <><Heading eyebrow="MONITORING" title="Animal observations to review" detail="Automated estimates are uncertain evidence. Inspect animals before verifying. Verification alone never changes the official population."/><p>No Crest counting or inactivity model is running. This workflow accepts observations from future authorized model/integration services.</p>
- {!rows.length&&<section className="panel">No automated observations received. Continue using <Link href="/">manual livestock records</Link>.</section>}
+export default async function ObservationsPage({searchParams}:{searchParams:Promise<{farm?:string}>}){
+ const {membership:m,service:livestock}=await resolveContext();
+ const farm=await resolveFarmScope(livestock,(await searchParams).farm);
+ const rows=await new AnimalIntelligenceService(database(),m.organizationId,m.userId).list(null,farm?.id??null);
+ return <><Heading eyebrow="MONITORING" title="Animal observations to review" scope={farm} detail="Automated estimates are uncertain evidence. Inspect animals before verifying. Verification alone never changes the official population."/><p>No Crest counting or inactivity model is running. This workflow accepts observations from future authorized model/integration services.</p>
+ {farm && <p className="hint">{`Showing only ${farm.name}'s observations.`} <Link href="/monitoring/observations">View all farms →</Link></p>}
+ {!rows.length&&<section className="panel">{farm?`No automated observations received for ${farm.name}. `:'No automated observations received. '}Continue using <Link href="/">manual livestock records</Link>.</section>}
  {rows.map(o=><article className="panel" key={o.id}><h2>{o.observation_type.replaceAll("_"," ")} · {o.pen_name}</h2><p>{o.species} · {o.status} · observed {formatDate(o.observed_at)}</p><p>Official expected population: <strong>{o.expected}</strong> · {o.observation_type==="estimated_count"?"Automated estimate":"Observation value"}: <strong>{o.value??"Not supplied"}</strong> · confidence {(o.confidence*100).toFixed(0)}%</p><p>Source: {o.source} · model/rule version: {o.model_version}</p>
  {o.local_position&&<p>Approximate location: {o.local_position.label} · X {o.local_position.x} m, Y {o.local_position.y} m · reported accuracy {o.local_position.accuracyM} m. External calibration is not verified by Crest.</p>}
  <p><Link href={`/pens/${o.pen_id}`}>Inspect area records / record physical count</Link> · <Link href="/tasks/new">Create inspection task</Link></p>

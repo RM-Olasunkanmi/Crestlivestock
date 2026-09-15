@@ -30,8 +30,10 @@ export class SensorService extends OperationScope {
    if(v.referenceCaptureId&&!(await tx.query('SELECT 1 FROM pen_captures WHERE capture_id=$1 AND pen_id=$2 AND organization_id=$3',[v.referenceCaptureId,v.penId,this.organizationId])).length)throw new DomainError('Reference photo must be a capture already recorded for this pen');
    return tx.query('INSERT INTO sensor_placements(id,organization_id,sensor_id,pen_id,local_x,local_y,local_z,location_label,landmark_description,reference_capture_id,created_by_user_id) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)',[v.id,this.organizationId,v.sensorId,v.penId,v.localX,v.localY,v.localZ,v.locationLabel,v.landmarkDescription,v.referenceCaptureId,this.userId]);
  });}
- async overview(penId:string|null=null){if(penId)z.uuid().parse(penId);return this.scoped(null,async tx=>{
-   const devices=await tx.query<Device>('SELECT * FROM sensor_devices WHERE ($1::uuid IS NULL OR pen_id=$1) ORDER BY name,id LIMIT 200',[penId]);const ids=devices.map(d=>d.id);
+ // farmId optionally restricts devices to one farm -- validated by the caller against this
+ // organization before being passed in (see resolveFarmScope), never trusted as-is.
+ async overview(penId:string|null=null,farmId:string|null=null){if(penId)z.uuid().parse(penId);if(farmId)z.uuid().parse(farmId);return this.scoped(null,async tx=>{
+   const devices=await tx.query<Device>('SELECT * FROM sensor_devices WHERE ($1::uuid IS NULL OR pen_id=$1) AND ($2::uuid IS NULL OR farm_id=$2) ORDER BY name,id LIMIT 200',[penId,farmId]);const ids=devices.map(d=>d.id);
    const channels=await tx.query<Channel>('SELECT * FROM sensor_channels WHERE sensor_id=ANY($1::uuid[]) ORDER BY metric',[ids]);
    const readings=await tx.query<Reading>(`SELECT r.* FROM sensor_channels c JOIN LATERAL (SELECT * FROM sensor_readings r WHERE r.organization_id=c.organization_id AND r.sensor_id=c.sensor_id AND r.metric=c.metric ORDER BY observed_at DESC,received_at DESC,id DESC LIMIT 1) r ON true WHERE c.sensor_id=ANY($1::uuid[])`,[ids]);
    const placements=await tx.query<Placement>('SELECT DISTINCT ON(sensor_id) * FROM sensor_placements WHERE sensor_id=ANY($1::uuid[]) ORDER BY sensor_id,created_at DESC,id DESC',[ids]);

@@ -4,7 +4,9 @@ import { OperationScope } from "./operation-scope";
 import { DomainError } from "./livestock";
 export type Cycle = {id:string;organization_id:string;farm_id:string;zone_id:string|null;pen_id:string|null;name:string;code:string;species:string;production_type:string;status:CycleStatus;start_at:Date;planned_end_at:Date|null;actual_end_at:Date|null;opening_evidence:PopulationSnapshot|null;closing_evidence:PopulationSnapshot|null;notes:string;closure_note:string;created_by_user_id:string;closed_by_user_id:string|null};
 export class CycleService extends OperationScope {
-  list() {return this.scoped(null,tx=>tx.query<Cycle>("SELECT * FROM production_cycles ORDER BY created_at DESC LIMIT 100"));}
+  // farmId optionally restricts the list to one farm's cycles -- validated by the caller against
+  // this organization before being passed in (see resolveFarmScope), never trusted as-is.
+  list(farmId:string|null=null) {if(farmId)z.uuid().parse(farmId);return this.scoped(null,tx=>tx.query<Cycle>("SELECT * FROM production_cycles WHERE ($1::uuid IS NULL OR farm_id=$1) ORDER BY created_at DESC LIMIT 100",[farmId]));}
   async create(input:unknown) {
     const v=cycleSchema.parse(input);
     return this.scoped("cycle.manage",async tx=>{
